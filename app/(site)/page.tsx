@@ -9,8 +9,31 @@ import { Card, CardContent } from '@/components/ui/card'
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const towns = await listTowns()
-  const content = await getSiteContent()
+  let towns = []
+  let content = null
+  let dbError = null
+
+  try {
+    towns = await listTowns()
+  } catch (error) {
+    console.error('[HomePage] Error loading towns:', error)
+    dbError = error instanceof Error ? error.message : String(error)
+  }
+
+  try {
+    content = await getSiteContent()
+  } catch (error) {
+    console.error('[HomePage] Error loading site content:', error)
+    content = {
+      announcement: '',
+      hero_title: 'Travel Kenya in comfort, from the coast to the lake.',
+      hero_subtitle: 'Book Dreamline Express seats online, pick your seat, and pay securely with M-Pesa.',
+      phone: '',
+      email: '',
+      address: '',
+    }
+  }
+
   const today = todayInNairobi()
   const maxDate = addDays(today, MAX_ADVANCE_DAYS)
 
@@ -23,13 +46,13 @@ export default async function HomePage() {
           <CardContent className="pt-6">
             <h1 className="mb-4 text-2xl font-bold">Database Configuration Required</h1>
             <p className="mb-4 text-muted-foreground">
-              The Dreamline Express booking system requires a PostgreSQL database to function.
+              The Dreamline Express booking system requires a MongoDB database to function.
             </p>
             <p className="mb-4 text-sm text-muted-foreground">
               Please configure the following environment variables:
             </p>
             <ul className="mb-4 list-inside list-disc space-y-1 text-sm text-muted-foreground">
-              <li>DATABASE_URL - PostgreSQL connection string</li>
+              <li>MONGODB_URI - MongoDB connection string</li>
               <li>BETTER_AUTH_SECRET - Secret key for authentication</li>
               <li>BETTER_AUTH_URL - Base URL for your application</li>
             </ul>
@@ -37,8 +60,14 @@ export default async function HomePage() {
               After setting up the database, run the seed script to populate routes and towns:
             </p>
             <code className="block rounded bg-muted p-3 text-sm">
-              node --env-file=.env.local scripts/seed.mjs
+              npm run seed:mongodb
             </code>
+            {dbError && (
+              <div className="mt-4 rounded bg-destructive/10 p-3 text-sm text-destructive">
+                <p className="font-semibold">Database Error:</p>
+                <p>{dbError}</p>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

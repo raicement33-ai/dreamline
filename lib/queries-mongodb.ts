@@ -18,11 +18,13 @@ import { nowMinutesInNairobi, timeToMinutes, todayInNairobi } from '@/lib/format
 
 export async function listTowns() {
   if (!process.env.MONGODB_URI && !process.env.DATABASE_URL) {
+    console.log('[listTownsMongo] No database configured')
     return []
   }
   try {
     await connectToDatabase()
     const towns = await Town.find().sort({ name: 1 }).lean()
+    console.log(`[listTownsMongo] Loaded ${towns.length} towns`)
     return towns.map((t: any) => ({
       id: t._id.toString(),
       name: t.name,
