@@ -9,7 +9,10 @@ export function adminEmails() {
     .filter(Boolean)
 }
 
-export const auth = betterAuth({
+// Only initialize auth if PostgreSQL is available
+const hasPostgres = !!process.env.DATABASE_URL
+
+export const auth = hasPostgres ? betterAuth({
   database: pool,
   baseURL:
     process.env.BETTER_AUTH_URL ??
@@ -18,6 +21,7 @@ export const auth = betterAuth({
       : process.env.VERCEL_URL
         ? `https://${process.env.VERCEL_URL}`
         : process.env.V0_RUNTIME_URL),
+  secret: process.env.BETTER_AUTH_SECRET,
   emailAndPassword: {
     enabled: true,
     autoSignIn: true,
@@ -76,4 +80,4 @@ export const auth = betterAuth({
         },
       }
     : {}),
-})
+}) : null
