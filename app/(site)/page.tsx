@@ -38,7 +38,7 @@ export default async function HomePage() {
   const maxDate = addDays(today, MAX_ADVANCE_DAYS)
 
   // Show setup message if database is not configured
-  let hasDb = !!process.env.DATABASE_URL || !!process.env.MONGODB_URI
+  let hasDb = !!process.env.MONGODB_URI
   if (!hasDb || towns.length === 0) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 md:px-6">
