@@ -25,7 +25,7 @@ export async function GET(
     // Ticket only available for paid bookings
     if (booking.booking.status !== 'paid' || !booking.ticket) {
       return NextResponse.json(
-        { error: 'Ticket is only available for paid bookings' },
+        { error: 'This booking is not paid. Download the provisional ticket instead.' },
         { status: 403 }
       )
     }

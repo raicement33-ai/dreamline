@@ -1,9 +1,11 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
-import { eq } from 'drizzle-orm'
-import { db } from '@/lib/db'
-import { payments } from '@/lib/db/schema'
-import { applyVerifiedPayment, markPaymentFailed } from '@/lib/fulfillment'
+import { connectToDatabase } from '@/lib/db/mongodb'
+import { Payment, Booking, Receipt, Ticket } from '@/lib/db/schema-mongodb'
+import { fulfillBookingMongo } from '@/lib/fulfillment'
+import { randomCode } from '@/lib/booking-access'
+
+const useMongoDB = !!process.env.MONGODB_URI
 
 export async function POST(
   request: NextRequest,
@@ -13,76 +15,106 @@ export async function POST(
     const callbackToken = params.token
     const body = await request.json()
 
-    // Find payment by callback token
-    const [payment] = await db
-      .select()
-      .from(payments)
-      .where(eq(payments.callbackToken, callbackToken))
-      .limit(1)
+    // Safaricom callback structure
+    const { Body } = body
+    const { stkCallback } = Body
+    const { MerchantRequestID, ResultCode, ResultDesc, CallbackMetadata } = stkCallback
 
-    if (!payment) {
-      console.error('[api/mpesa/callback] Payment not found for token:', callbackToken)
-      return NextResponse.json({ ResultCode: 1, ResultDesc: 'Payment not found' }, { status: 404 })
+    if (useMongoDB) {
+      await connectToDatabase()
+
+      // Find payment by callback token
+      const payment = await Payment.findOne({ callbackToken })
+      if (!payment) {
+        return NextResponse.json({ error: 'Payment not found' }, { status: 404 })
+      }
+
+      // Check if already processed
+      if (payment.status === 'paid' || payment.status === 'failed') {
+        return NextResponse.json({ message: 'Already processed' })
+      }
+
+      const booking = await Booking.findById(payment.bookingId)
+      if (!booking) {
+        return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+      }
+
+      if (ResultCode === 0) {
+        // Successful payment
+        const amount = CallbackMetadata.Item.find((item: any) => item.Name === 'Amount')?.Value
+        const mpesaReceipt = CallbackMetadata.Item.find((item: any) => item.Name === 'MpesaReceiptNumber')?.Value
+        const phoneNumber = CallbackMetadata.Item.find((item: any) => item.Name === 'PhoneNumber')?.Value
+
+        // Verify amount matches
+        if (amount !== payment.amount) {
+          await Payment.findByIdAndUpdate(payment._id, {
+            status: 'failed',
+            resultData: body,
+          })
+          await Booking.findByIdAndUpdate(booking._id, {
+            paymentStatus: 'failed',
+          })
+          return NextResponse.json({ error: 'Amount mismatch' }, { status: 400 })
+        }
+
+        // Update payment
+        await Payment.findByIdAndUpdate(payment._id, {
+          status: 'paid',
+          mpesaReceipt,
+          resultData: body,
+          verifiedAt: new Date(),
+        })
+
+        // Update booking
+        await Booking.findByIdAndUpdate(booking._id, {
+          status: 'paid',
+          paymentStatus: 'paid',
+        })
+
+        // Generate receipt
+        const receiptNumber = `RCPT-${randomCode()}`
+        const receipt = await Receipt.create({
+          bookingId: booking._id,
+          paymentId: payment._id,
+          receiptNumber,
+          issuedAt: new Date(),
+        })
+
+        // Generate ticket
+        const ticketNumber = `TKT-${randomCode()}`
+        const verificationCode = randomCode()
+        const ticket = await Ticket.create({
+          bookingId: booking._id,
+          ticketNumber,
+          verificationCode,
+          issuedAt: new Date(),
+        })
+
+        // Trigger fulfillment (send emails, etc.)
+        try {
+          await fulfillBookingMongo(booking.reference)
+        } catch (fulfillError) {
+          console.error('[api/mpesa/callback] fulfillment error:', fulfillError)
+          // Don't fail the callback if fulfillment fails
+        }
+
+        return NextResponse.json({ message: 'Payment processed successfully' })
+      } else {
+        // Failed payment
+        await Payment.findByIdAndUpdate(payment._id, {
+          status: 'failed',
+          resultData: body,
+        })
+        await Booking.findByIdAndUpdate(booking._id, {
+          paymentStatus: 'failed',
+        })
+        return NextResponse.json({ message: 'Payment failed' })
+      }
     }
 
-    // Extract M-Pesa callback data
-    const stkCallback = body?.Body?.stkCallback
-    if (!stkCallback) {
-      console.error('[api/mpesa/callback] Invalid callback format')
-      return NextResponse.json({ ResultCode: 1, ResultDesc: 'Invalid callback format' }, { status: 400 })
-    }
-
-    const resultCode = String(stkCallback.ResultCode)
-    const resultDesc = stkCallback.ResultDesc
-    const merchantRequestId = stkCallback.MerchantRequestID
-    const checkoutRequestId = stkCallback.CheckoutRequestID
-
-    // Update payment with callback data
-    await db
-      .update(payments)
-      .set({
-        merchantRequestId,
-        checkoutRequestId,
-        resultCode,
-        resultDesc,
-        rawCallback: body,
-      })
-      .where(eq(payments.id, payment.id))
-
-    // Handle payment result
-    if (resultCode === '0') {
-      // Success - extract payment details
-      const callbackMetadata = stkCallback.CallbackMetadata?.Item || []
-      const amountItem = callbackMetadata.find((item: any) => item.Name === 'Amount')
-      const mpesaReceiptItem = callbackMetadata.find((item: any) => item.Name === 'M-Pesa Receipt Number')
-      const phoneItem = callbackMetadata.find((item: any) => item.Name === 'PhoneNumber')
-
-      const amount = amountItem?.Value ? Number(amountItem.Value) : 0
-      const mpesaReceipt = mpesaReceiptItem?.Value || null
-
-      // Apply verified payment
-      const outcome = await applyVerifiedPayment({
-        paymentId: payment.id,
-        amount,
-        mpesaReceipt,
-        verifiedBy: 'mpesa_callback',
-        raw: body,
-      })
-
-      console.log('[api/mpesa/callback] Payment outcome:', outcome)
-
-      return NextResponse.json({ ResultCode: 0, ResultDesc: 'Payment processed successfully' })
-    } else {
-      // Payment failed or cancelled
-      await markPaymentFailed(payment.id, resultCode, resultDesc || 'Payment failed', body)
-
-      console.error('[api/mpesa/callback] Payment failed:', resultCode, resultDesc)
-
-      return NextResponse.json({ ResultCode: 0, ResultDesc: 'Failure recorded' })
-    }
+    return NextResponse.json({ error: 'PostgreSQL fallback not implemented - use MongoDB' }, { status: 500 })
   } catch (error) {
     console.error('[api/mpesa/callback]', error)
-    // Still return 200 to M-Pesa to avoid retries
-    return NextResponse.json({ ResultCode: 0, ResultDesc: 'Error logged' })
+    return NextResponse.json({ error: 'Failed to process callback' }, { status: 500 })
   }
 }

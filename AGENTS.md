@@ -6,7 +6,7 @@ This is a Next.js 16 application for Dreamline Express bus booking system, built
 - TypeScript
 - Tailwind CSS
 - shadcn/ui components
-- PostgreSQL with Drizzle ORM
+- **MongoDB with Mongoose** (or PostgreSQL with Drizzle ORM as fallback)
 - Better Auth for admin authentication
 - M-Pesa Daraja integration for payments
 - Resend for email notifications
@@ -17,12 +17,17 @@ This is a Next.js 16 application for Dreamline Express bus booking system, built
 
 Create a `.env.local` file with the following variables:
 
-### Required Variables
+### Required Variables (MongoDB)
 ```env
-DATABASE_URL=postgresql://user:password@host:port/database
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/database
 BETTER_AUTH_SECRET=your-secret-key-min-32-characters
 BETTER_AUTH_URL=https://your-domain.com
 ADMIN_EMAILS=admin@example.com,another-admin@example.com
+```
+
+### Optional (PostgreSQL - if not using MongoDB)
+```env
+DATABASE_URL=postgresql://user:password@host:port/database
 ```
 
 ### Email (Resend)
@@ -52,10 +57,36 @@ VERCEL_PROJECT_PRODUCTION_URL=
 
 ## Database Setup
 
-### 1. Create PostgreSQL Database
+### MongoDB (Recommended)
+
+#### 1. Create MongoDB Database
+Create a MongoDB Atlas cluster or use a local MongoDB instance.
+
+#### 2. Set Environment Variable
+Set `MONGODB_URI` in your `.env.local`:
+
+```env
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/database
+```
+
+Example:
+```env
+MONGODB_URI=mongodb+srv://raicement33_db_user:FQNtdHTeyTQ9LI2b@cluster0.qjhojve.mongodb.net/dreamline
+```
+
+#### 3. Seed Routes and Towns
+Run the MongoDB seed script to populate towns, routes, schedules, and buses:
+
+```bash
+npm run seed:mongodb
+```
+
+### PostgreSQL (Optional - for fallback)
+
+#### 1. Create PostgreSQL Database
 Create a PostgreSQL database and get the connection string.
 
-### 2. Run Migrations
+#### 2. Run Migrations
 The database schema is defined in `lib/db/schema.ts`. Use Drizzle Kit to generate and run migrations:
 
 ```bash
@@ -64,7 +95,7 @@ npx drizzle-kit generate
 npx drizzle-kit migrate
 ```
 
-### 3. Seed Routes and Towns
+#### 3. Seed Routes and Towns
 Run the seed script to populate towns, routes, schedules, and buses:
 
 ```bash

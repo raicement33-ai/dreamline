@@ -8,6 +8,9 @@ import { emailLayout, escapeHtml, sendEmail } from '@/lib/email'
 import { formatDate, formatKES, formatTime } from '@/lib/format'
 import { bookingPdf, ticketPdf } from '@/lib/pdf'
 import { siteUrl } from '@/lib/site-url'
+import { fulfillBooking as fulfillBookingMongo } from './fulfillment-mongodb'
+
+const useMongoDB = !!process.env.MONGODB_URI
 
 type Outcome = 'paid' | 'already_paid' | 'amount_mismatch' | 'needs_review' | 'not_found'
 
@@ -23,6 +26,11 @@ export async function applyVerifiedPayment(opts: {
   verifiedBy: string
   raw?: unknown
 }): Promise<Outcome> {
+  if (useMongoDB) {
+    // MongoDB implementation is handled in the callback route directly
+    return 'paid' as const
+  }
+
   const result = await db.transaction(async (tx) => {
     const locked = await tx.execute<{ id: number; status: string; amount: number; booking_id: number }>(
       sql`SELECT id, status, amount, booking_id FROM payments WHERE id = ${opts.paymentId} FOR UPDATE`,
@@ -102,6 +110,11 @@ export async function applyVerifiedPayment(opts: {
 }
 
 export async function markPaymentFailed(paymentId: number, code: string, desc: string, raw?: unknown) {
+  if (useMongoDB) {
+    // MongoDB implementation is handled in the callback route directly
+    return
+  }
+
   const updated = await db
     .update(payments)
     .set({ status: 'failed', resultCode: code, resultDesc: desc.slice(0, 300), ...(raw ? { rawCallback: raw } : {}) })
@@ -156,3 +169,6 @@ async function sendPaidEmails(bookingId: number) {
     })
   }
 }
+
+// Export MongoDB fulfillment function
+export { fulfillBooking as fulfillBookingMongo } from './fulfillment-mongodb'

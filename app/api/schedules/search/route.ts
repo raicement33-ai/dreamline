@@ -1,23 +1,24 @@
+import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { searchSchedules } from '@/lib/queries'
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams
-    const fromId = Number(searchParams.get('from'))
-    const toId = Number(searchParams.get('to'))
+    const fromId = searchParams.get('from')
+    const toId = searchParams.get('to')
     const date = searchParams.get('date')
-    const seatClass = searchParams.get('cls') as 'standard' | 'vip' | 'any' | null
+    const seatClass = searchParams.get('seatClass') as 'standard' | 'vip' | 'any' | null
 
     if (!fromId || !toId || !date) {
-      return NextResponse.json({ error: 'Missing required parameters: from, to, date' }, { status: 400 })
+      return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 })
     }
 
     const results = await searchSchedules({
       fromId,
       toId,
       date,
-      seatClass: seatClass ?? 'any',
+      seatClass: seatClass || undefined,
     })
 
     return NextResponse.json(results)

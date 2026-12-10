@@ -11,18 +11,15 @@ export async function GET(
   try {
     const reference = params.ref.toUpperCase()
 
-    // Check access - either via cookie or no restriction for receipt (since it's a summary)
-    // For paid receipts, we require access
+    // Check access
     const hasAccess = await hasBookingAccess(reference)
-    const booking = await getBookingDetail(reference)
-
-    if (!booking) {
-      return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+    if (!hasAccess) {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }
 
-    // For paid bookings, require access
-    if (booking.booking.status === 'paid' && !hasAccess) {
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
+    const booking = await getBookingDetail(reference)
+    if (!booking) {
+      return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
     }
 
     const pdf = await bookingPdf(booking)
@@ -30,7 +27,7 @@ export async function GET(
     return new NextResponse(pdf, {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="receipt-${reference}.pdf"`,
+        'Content-Disposition': `attachment; filename="invoice-${reference}.pdf"`,
       },
     })
   } catch (error) {

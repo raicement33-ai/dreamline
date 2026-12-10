@@ -1,4 +1,5 @@
-import { NextResponse } from 'next/server'
+import 'server-only'
+import { NextRequest, NextResponse } from 'next/server'
 import { listTowns } from '@/lib/queries'
 
 export async function GET() {

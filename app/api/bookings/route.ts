@@ -1,19 +1,23 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
-import { and, eq, sql } from 'drizzle-orm'
-import { db } from '@/lib/db'
-import { bookingItems, bookings, passengers, seatBlocks } from '@/lib/db/schema'
+import { connectToDatabase } from '@/lib/db/mongodb'
+import {
+  Booking,
+  BookingItem,
+  Passenger,
+  SeatBlock,
+} from '@/lib/db/schema-mongodb'
 import { getSchedule } from '@/lib/queries'
 import { isValidSeat, seatRows } from '@/lib/seats'
-import { grantBookingAccess, hashToken, newAccessToken, randomCode, tokenMatches } from '@/lib/booking-access'
+import { grantBookingAccess, newAccessToken, randomCode } from '@/lib/booking-access'
 import { MAX_PASSENGERS, todayInNairobi, formatKES } from '@/lib/format'
-import { sendEmail, emailLayout, escapeHtml } from '@/lib/email'
+import { sendEmail, emailLayout } from '@/lib/email'
 import { MAX_ADVANCE_DAYS } from '@/lib/format'
 import { getBookingDetail } from '@/lib/queries'
 import { bookingPdf } from '@/lib/pdf'
 
 type CreateBookingRequest = {
-  scheduleId: number
+  scheduleId: string
   travelDate: string
   seatClass: 'standard' | 'vip'
   seats: string[]
@@ -22,6 +26,8 @@ type CreateBookingRequest = {
   dropoffPoint: string
   accessToken?: string
 }
+
+const useMongoDB = !!process.env.MONGODB_URI
 
 export async function POST(request: NextRequest) {
   try {
@@ -37,173 +43,129 @@ export async function POST(request: NextRequest) {
     }
 
     if (body.seats.length > MAX_PASSENGERS) {
-      return NextResponse.json({ error: `Maximum ${MAX_PASSENGERS} passengers allowed` }, { status: 400 })
+      return NextResponse.json({ error: `Maximum ${MAX_PASSENGERS} passengers per booking` }, { status: 400 })
     }
 
-    // Validate travel date
-    const today = todayInNairobi()
-    const maxDate = new Date(`${today}T00:00:00Z`)
-    maxDate.setUTCDate(maxDate.getUTCDate() + MAX_ADVANCE_DAYS)
-    const maxDateStr = maxDate.toISOString().slice(0, 10)
-
-    if (body.travelDate < today || body.travelDate > maxDateStr) {
-      return NextResponse.json({ error: 'Invalid travel date' }, { status: 400 })
+    // Validate seats
+    for (const seat of body.seats) {
+      if (!isValidSeat(seat)) {
+        return NextResponse.json({ error: `Invalid seat: ${seat}` }, { status: 400 })
+      }
     }
 
-    // Get schedule details
     const schedule = await getSchedule(body.scheduleId)
     if (!schedule) {
       return NextResponse.json({ error: 'Schedule not found' }, { status: 404 })
     }
 
-    if (schedule.seatClass !== body.seatClass) {
+    if (!schedule.scheduleActive || !schedule.routeActive || !schedule.busActive) {
+      return NextResponse.json({ error: 'Schedule is not available' }, { status: 400 })
+    }
+
+    // Validate travel date
+    const today = todayInNairobi()
+    const maxDate = new Date(today)
+    maxDate.setDate(maxDate.getDate() + MAX_ADVANCE_DAYS)
+
+    if (body.travelDate < today || body.travelDate > maxDate.toISOString().split('T')[0]) {
+      return NextResponse.json({ error: 'Invalid travel date' }, { status: 400 })
+    }
+
+    // Validate seat class
+    if (body.seatClass !== schedule.seatClass) {
       return NextResponse.json({ error: 'Seat class mismatch' }, { status: 400 })
     }
 
-    // Validate seats
-    const layout = schedule.seatLayout
-    const seatCount = schedule.seatCount
-    for (const seat of body.seats) {
-      if (!isValidSeat(seat, seatCount)) {
-        return NextResponse.json({ error: `Invalid seat number: ${seat}` }, { status: 400 })
-      }
+    // Validate boarding/drop-off points
+    if (schedule.boardingPoints.length && !schedule.boardingPoints.includes(body.boardingPoint)) {
+      return NextResponse.json({ error: 'Invalid boarding point' }, { status: 400 })
+    }
+    if (schedule.dropoffPoints.length && !schedule.dropoffPoints.includes(body.dropoffPoint)) {
+      return NextResponse.json({ error: 'Invalid drop-off point' }, { status: 400 })
     }
 
-    // Check seat availability in a transaction
-    const result = await db.transaction(async (tx) => {
-      // Check for blocked seats
-      const blocked = await tx
-        .select({ seat: seatBlocks.seatNumber })
-        .from(seatBlocks)
-        .where(
-          and(
-            eq(seatBlocks.scheduleId, body.scheduleId),
-            sql`${seatBlocks.travelDate} IS NULL OR ${seatBlocks.travelDate} = ${body.travelDate}`
-          )
-        )
+    await connectToDatabase()
 
-      const blockedSet = new Set(blocked.map((b) => b.seat))
-      for (const seat of body.seats) {
-        if (blockedSet.has(seat)) {
-          tx.rollback()
-          return { error: `Seat ${seat} is blocked` }
-        }
-      }
+    // Check for duplicate seats
+    const seatStates = await BookingItem.find({
+      scheduleId: body.scheduleId,
+      travelDate: body.travelDate,
+      seatNumber: { $in: body.seats },
+      active: true,
+    }).lean()
 
-      // Check for already booked seats
-      const booked = await tx
-        .select({ seat: bookingItems.seatNumber })
-        .from(bookingItems)
-        .innerJoin(bookings, eq(bookings.id, bookingItems.bookingId))
-        .where(
-          and(
-            eq(bookingItems.scheduleId, body.scheduleId),
-            eq(bookingItems.travelDate, body.travelDate),
-            eq(bookingItems.active, true),
-            sql`${bookings.status} != 'cancelled' AND ${bookings.status} != 'expired'`
-          )
-        )
+    if (seatStates.length > 0) {
+      const bookedSeats = seatStates.map((s: any) => s.seatNumber)
+      return NextResponse.json({ error: `Seats already booked: ${bookedSeats.join(', ')}` }, { status: 409 })
+    }
 
-      const bookedSet = new Set(booked.map((b) => b.seat))
-      for (const seat of body.seats) {
-        if (bookedSet.has(seat)) {
-          tx.rollback()
-          return { error: `Seat ${seat} is already booked` }
-        }
-      }
+    // Check for blocked seats
+    const blockedSeats = await SeatBlock.find({
+      scheduleId: body.scheduleId,
+      seatNumber: { $in: body.seats },
+      $or: [{ travelDate: null }, { travelDate: body.travelDate }],
+    }).lean()
 
-      // Create or get passenger
-      const mainPassenger = body.passengers[0]
-      const [existing] = await tx
-        .select()
-        .from(passengers)
-        .where(eq(passengers.email, mainPassenger.email))
-        .limit(1)
+    if (blockedSeats.length > 0) {
+      const blocked = blockedSeats.map((s: any) => s.seatNumber)
+      return NextResponse.json({ error: `Seats are blocked: ${blocked.join(', ')}` }, { status: 409 })
+    }
 
-      let passengerId: number
-      if (existing) {
-        passengerId = existing.id
-        // Update passenger details if changed
-        await tx
-          .update(passengers)
-          .set({
-            fullName: mainPassenger.name,
-            phone: mainPassenger.phone,
-          })
-          .where(eq(passengers.id, existing.id))
-      } else {
-        const [inserted] = await tx
-          .insert(passengers)
-          .values({
-            fullName: mainPassenger.name,
-            phone: mainPassenger.phone,
-            email: mainPassenger.email,
-          })
-          .returning({ id: passengers.id })
-        passengerId = inserted.id
-      }
-
-      // Generate booking reference
-      const reference = `DL${randomCode(8)}`
-      const { token, hash } = newAccessToken()
-
-      // Calculate fare
-      const farePerPassenger = schedule.fare
-      const totalFare = farePerPassenger * body.seats.length
-
-      // Create booking
-      const expiresAt = new Date()
-      expiresAt.setMinutes(expiresAt.getMinutes() + 30) // 30 minute hold
-
-      const [booking] = await tx
-        .insert(bookings)
-        .values({
-          reference,
-          accessTokenHash: hash,
-          passengerId,
-          scheduleId: body.scheduleId,
-          routeId: schedule.routeId,
-          travelDate: body.travelDate,
-          seatClass: body.seatClass,
-          boardingPoint: body.boardingPoint,
-          dropoffPoint: body.dropoffPoint,
-          passengerCount: body.seats.length,
-          farePerPassenger,
-          totalFare,
-          status: 'pending_payment',
-          paymentStatus: 'unpaid',
-          expiresAt,
-        })
-        .returning({ id: bookings.id })
-
-      // Create booking items (seats)
-      for (let i = 0; i < body.seats.length; i++) {
-        await tx.insert(bookingItems).values({
-          bookingId: booking.id,
-          scheduleId: body.scheduleId,
-          travelDate: body.travelDate,
-          seatNumber: body.seats[i],
-          passengerName: body.passengers[i].name,
-          fare: farePerPassenger,
-          active: true,
-        })
-      }
-
-      return { bookingId: booking.id, reference, token }
+    // Create passenger
+    const passenger = await Passenger.create({
+      fullName: body.passengers[0].name,
+      phone: body.passengers[0].phone,
+      email: body.passengers[0].email,
     })
 
-    if ('error' in result) {
-      return NextResponse.json({ error: result.error }, { status: 409 })
-    }
+    // Generate booking reference
+    const reference = randomCode()
+    const farePerPassenger = schedule.fare
+    const totalFare = farePerPassenger * body.seats.length
 
-    // Grant booking access via cookie
-    await grantBookingAccess(result.reference)
+    // Create booking
+    const expiresAt = new Date()
+    expiresAt.setMinutes(expiresAt.getMinutes() + 30)
+
+    const booking = await Booking.create({
+      reference,
+      passengerId: passenger._id,
+      routeId: schedule.routeId,
+      scheduleId: schedule.scheduleId,
+      travelDate: body.travelDate,
+      seatClass: body.seatClass,
+      boardingPoint: body.boardingPoint,
+      dropoffPoint: body.dropoffPoint,
+      passengerCount: body.seats.length,
+      farePerPassenger,
+      totalFare,
+      status: 'pending_payment',
+      paymentStatus: 'pending',
+      expiresAt,
+    })
+
+    // Create booking items
+    const bookingItems = await BookingItem.insertMany(
+      body.seats.map((seat, i) => ({
+        bookingId: booking._id,
+        scheduleId: body.scheduleId,
+        travelDate: body.travelDate,
+        seatNumber: seat,
+        passengerName: body.passengers[i].name,
+        fare: farePerPassenger,
+        active: true,
+      }))
+    )
+
+    // Grant access
+    const token = newAccessToken()
+    await grantBookingAccess(reference, token)
 
     // Send booking notification email with invoice attachment
     try {
       const owner = process.env.BOOKING_RECEIVER_EMAIL
       if (owner) {
-        const d = await getBookingDetail(result.reference)
+        const d = await getBookingDetail(reference)
         if (d) {
           const invoiceBuf = await bookingPdf(d)
           const rows: [string, string][] = [
@@ -224,13 +186,13 @@ export async function POST(request: NextRequest) {
             ['Payment status', d.booking.paymentStatus.toUpperCase()],
           ]
           await sendEmail({
-            bookingId: result.bookingId,
+            bookingId: booking._id.toString(),
             type: 'new_booking',
             to: owner,
-            subject: `NEW BOOKING: ${result.reference} ${schedule.originName} to ${schedule.destinationName}`,
+            subject: `NEW BOOKING: ${reference} ${schedule.originName} to ${schedule.destinationName}`,
             html: emailLayout('New booking received', rows),
             attachments: [
-              { filename: `invoice-${result.reference}.pdf`, content: invoiceBuf },
+              { filename: `invoice-${reference}.pdf`, content: invoiceBuf },
             ],
           })
         }
@@ -241,9 +203,11 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json({
-      reference: result.reference,
-      token: result.token,
-      totalFare: schedule.fare * body.seats.length,
+      reference,
+      bookingId: booking._id.toString(),
+      accessToken: token,
+      totalFare,
+      expiresAt: booking.expiresAt,
     })
   } catch (error) {
     console.error('[api/bookings]', error)

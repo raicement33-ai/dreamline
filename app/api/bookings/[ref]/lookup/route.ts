@@ -1,10 +1,10 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
-import { eq, or } from 'drizzle-orm'
-import { db } from '@/lib/db'
-import { bookings, passengers } from '@/lib/db/schema'
-import { getBookingDetail } from '@/lib/queries'
+import { connectToDatabase } from '@/lib/db/mongodb'
+import { Booking, Passenger } from '@/lib/db/schema-mongodb'
 import { hasBookingAccess } from '@/lib/booking-access'
+
+const useMongoDB = !!process.env.MONGODB_URI
 
 export async function POST(
   request: NextRequest,
@@ -19,46 +19,43 @@ export async function POST(
       return NextResponse.json({ error: 'Phone or email required' }, { status: 400 })
     }
 
-    // Get booking details
-    const booking = await getBookingDetail(reference)
-    if (!booking) {
-      return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+    if (useMongoDB) {
+      await connectToDatabase()
+      const booking = await Booking.findOne({ reference })
+      if (!booking) {
+        return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+      }
+
+      const passenger = await Passenger.findById(booking.passengerId)
+      if (!passenger) {
+        return NextResponse.json({ error: 'Passenger not found' }, { status: 404 })
+      }
+
+      // Verify phone or email matches
+      if (phone && passenger.phone !== phone) {
+        return NextResponse.json({ error: 'Phone does not match' }, { status: 403 })
+      }
+      if (email && passenger.email !== email) {
+        return NextResponse.json({ error: 'Email does not match' }, { status: 403 })
+      }
+
+      // Grant access
+      const token = await hasBookingAccess(reference)
+      if (!token) {
+        // Create access token if it doesn't exist
+        const { newAccessToken, grantBookingAccess } = await import('@/lib/booking-access')
+        const accessToken = newAccessToken()
+        await grantBookingAccess(reference, accessToken)
+      }
+
+      return NextResponse.json({
+        reference: booking.reference,
+        status: booking.status,
+        paymentStatus: booking.paymentStatus,
+      })
     }
 
-    // Verify phone or email matches
-    const phoneMatch = phone && booking.passenger.phone === phone
-    const emailMatch = email && booking.passenger.email.toLowerCase() === email.toLowerCase()
-
-    if (!phoneMatch && !emailMatch) {
-      return NextResponse.json({ error: 'Phone or email does not match booking' }, { status: 403 })
-    }
-
-    // Grant access if verification succeeds
-    await hasBookingAccess(reference)
-
-    return NextResponse.json({
-      reference: booking.booking.reference,
-      status: booking.booking.status,
-      paymentStatus: booking.booking.paymentStatus,
-      passenger: {
-        name: booking.passenger.fullName,
-        phone: booking.passenger.phone,
-        email: booking.passenger.email,
-      },
-      route: {
-        origin: booking.originName,
-        destination: booking.destinationName,
-      },
-      travelDate: booking.booking.travelDate,
-      departureTime: booking.departureTime,
-      busName: booking.busName,
-      seats: booking.items.map((i) => i.seatNumber),
-      totalFare: booking.booking.totalFare,
-      boardingPoint: booking.booking.boardingPoint,
-      dropoffPoint: booking.booking.dropoffPoint,
-      hasReceipt: !!booking.receipt,
-      hasTicket: !!booking.ticket,
-    })
+    return NextResponse.json({ error: 'PostgreSQL fallback not implemented - use MongoDB' }, { status: 500 })
   } catch (error) {
     console.error('[api/bookings/[ref]/lookup]', error)
     return NextResponse.json({ error: 'Failed to lookup booking' }, { status: 500 })
