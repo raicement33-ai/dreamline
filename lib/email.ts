@@ -1,12 +1,10 @@
 import 'server-only'
 import { Resend } from 'resend'
-import { db } from '@/lib/db'
-import { emailNotifications } from '@/lib/db/schema'
 
 type Attachment = { filename: string; content: Buffer }
 
 export async function sendEmail(opts: {
-  bookingId?: number | null
+  bookingId?: string | null
   type: string
   to: string
   subject: string
@@ -47,15 +45,8 @@ export async function sendEmail(opts: {
   }
 
   if (error) console.error('[email]', opts.type, error)
-  await db.insert(emailNotifications).values({
-    bookingId: opts.bookingId ?? null,
-    type: opts.type,
-    recipient: opts.to,
-    subject: opts.subject,
-    status,
-    providerId,
-    error: error?.slice(0, 500) ?? null,
-  })
+  // Log email status instead of storing in database
+  console.log('[email log]', { bookingId: opts.bookingId, type: opts.type, to: opts.to, status, providerId, error })
   return status
 }
 

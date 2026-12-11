@@ -1,19 +1,11 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
-import { connectToDatabase } from '@/lib/db/mongodb'
-import {
-  Booking,
-  BookingItem,
-  Passenger,
-  SeatBlock,
-} from '@/lib/db/schema-mongodb'
-import { getSchedule } from '@/lib/queries'
-import { isValidSeat, seatRows } from '@/lib/seats'
-import { grantBookingAccess, newAccessToken, randomCode } from '@/lib/booking-access'
+import { getSchedule, setBookingStore, setBookingItemsStore } from '@/lib/queries'
+import { isValidSeat } from '@/lib/seats'
+import { randomCode } from '@/lib/booking-access'
 import { MAX_PASSENGERS, todayInNairobi, formatKES } from '@/lib/format'
 import { sendEmail, emailLayout } from '@/lib/email'
 import { MAX_ADVANCE_DAYS } from '@/lib/format'
-import { getBookingDetail } from '@/lib/queries'
 import { bookingPdf } from '@/lib/pdf'
 
 type CreateBookingRequest = {
@@ -27,7 +19,13 @@ type CreateBookingRequest = {
   accessToken?: string
 }
 
-const useMongoDB = !!process.env.MONGODB_URI
+// In-memory booking storage
+const bookingStore = new Map<string, any>()
+const bookingItemsStore = new Map<string, any[]>()
+
+// Share stores with queries module
+setBookingStore(bookingStore)
+setBookingItemsStore(bookingItemsStore)
 
 export async function POST(request: NextRequest) {
   try {
@@ -58,10 +56,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Schedule not found' }, { status: 404 })
     }
 
-    if (!schedule.scheduleActive || !schedule.routeActive || !schedule.busActive) {
-      return NextResponse.json({ error: 'Schedule is not available' }, { status: 400 })
-    }
-
     // Validate travel date
     const today = todayInNairobi()
     const maxDate = new Date(today)
@@ -84,39 +78,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Invalid drop-off point' }, { status: 400 })
     }
 
-    await connectToDatabase()
-
-    // Check for duplicate seats
-    const seatStates = await BookingItem.find({
-      scheduleId: body.scheduleId,
-      travelDate: body.travelDate,
-      seatNumber: { $in: body.seats },
-      active: true,
-    }).lean()
-
-    if (seatStates.length > 0) {
-      const bookedSeats = seatStates.map((s: any) => s.seatNumber)
-      return NextResponse.json({ error: `Seats already booked: ${bookedSeats.join(', ')}` }, { status: 409 })
+    // Check for duplicate seats (simplified - check in-memory store)
+    const bookedSeats = new Set<string>()
+    for (const [, booking] of bookingStore.entries()) {
+      if (booking.scheduleId === body.scheduleId && booking.travelDate === body.travelDate) {
+        const items = bookingItemsStore.get(booking.id) || []
+        for (const item of items) {
+          if (body.seats.includes(item.seatNumber)) {
+            bookedSeats.add(item.seatNumber)
+          }
+        }
+      }
     }
 
-    // Check for blocked seats
-    const blockedSeats = await SeatBlock.find({
-      scheduleId: body.scheduleId,
-      seatNumber: { $in: body.seats },
-      $or: [{ travelDate: null }, { travelDate: body.travelDate }],
-    }).lean()
-
-    if (blockedSeats.length > 0) {
-      const blocked = blockedSeats.map((s: any) => s.seatNumber)
-      return NextResponse.json({ error: `Seats are blocked: ${blocked.join(', ')}` }, { status: 409 })
+    if (bookedSeats.size > 0) {
+      return NextResponse.json({ error: `Seats already booked: ${Array.from(bookedSeats).join(', ')}` }, { status: 409 })
     }
-
-    // Create passenger
-    const passenger = await Passenger.create({
-      fullName: body.passengers[0].name,
-      phone: body.passengers[0].phone,
-      email: body.passengers[0].email,
-    })
 
     // Generate booking reference
     const reference = randomCode()
@@ -124,14 +101,23 @@ export async function POST(request: NextRequest) {
     const totalFare = farePerPassenger * body.seats.length
 
     // Create booking
+    const bookingId = `booking-${Date.now()}`
     const expiresAt = new Date()
     expiresAt.setMinutes(expiresAt.getMinutes() + 30)
 
-    const booking = await Booking.create({
+    const booking = {
+      id: bookingId,
       reference,
-      passengerId: passenger._id,
+      passengerId: `passenger-${Date.now()}`,
+      passenger: {
+        id: `passenger-${Date.now()}`,
+        fullName: body.passengers[0].name,
+        phone: body.passengers[0].phone,
+        email: body.passengers[0].email,
+      },
       routeId: schedule.routeId,
       scheduleId: schedule.scheduleId,
+      busId: schedule.busId,
       travelDate: body.travelDate,
       seatClass: body.seatClass,
       boardingPoint: body.boardingPoint,
@@ -142,60 +128,69 @@ export async function POST(request: NextRequest) {
       status: 'pending_payment',
       paymentStatus: 'pending',
       expiresAt,
-    })
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    }
+
+    bookingStore.set(reference, booking)
 
     // Create booking items
-    const bookingItems = await BookingItem.insertMany(
-      body.seats.map((seat, i) => ({
-        bookingId: booking._id,
-        scheduleId: body.scheduleId,
-        travelDate: body.travelDate,
-        seatNumber: seat,
-        passengerName: body.passengers[i].name,
-        fare: farePerPassenger,
-        active: true,
-      }))
-    )
+    const items = body.seats.map((seat, i) => ({
+      id: `item-${Date.now()}-${i}`,
+      bookingId,
+      scheduleId: body.scheduleId,
+      travelDate: body.travelDate,
+      seatNumber: seat,
+      passengerName: body.passengers[i].name,
+      fare: farePerPassenger,
+      active: true,
+    }))
+
+    bookingItemsStore.set(bookingId, items)
 
     // Grant access
-    const token = newAccessToken()
-    await grantBookingAccess(reference, token)
+    const token = randomCode()
 
     // Send booking notification email with invoice attachment
     try {
       const owner = process.env.BOOKING_RECEIVER_EMAIL
       if (owner) {
-        const d = await getBookingDetail(reference)
-        if (d) {
-          const invoiceBuf = await bookingPdf(d)
-          const rows: [string, string][] = [
-            ['Booking reference', d.booking.reference],
-            ['Passenger', d.passenger.fullName],
-            ['Phone', d.passenger.phone],
-            ['Email', d.passenger.email],
-            ['Route', `${d.originName} to ${d.destinationName}`],
-            ['Travel date', body.travelDate],
-            ['Departure', schedule.departureTime],
-            ['Bus', `${schedule.busName} (${schedule.busCode})`],
-            ['Seats', body.seats.join(', ')],
-            ['Passenger count', String(body.passengers.length)],
-            ['Fare per passenger', formatKES(d.booking.farePerPassenger)],
-            ['Total amount', formatKES(d.booking.totalFare)],
-            ['Boarding point', body.boardingPoint],
-            ['Drop-off point', body.dropoffPoint],
-            ['Payment status', d.booking.paymentStatus.toUpperCase()],
-          ]
-          await sendEmail({
-            bookingId: booking._id.toString(),
-            type: 'new_booking',
-            to: owner,
-            subject: `NEW BOOKING: ${reference} ${schedule.originName} to ${schedule.destinationName}`,
-            html: emailLayout('New booking received', rows),
-            attachments: [
-              { filename: `invoice-${reference}.pdf`, content: invoiceBuf },
-            ],
-          })
+        const d = {
+          booking,
+          passenger: booking.passenger,
+          originName: schedule.originName,
+          destinationName: schedule.destinationName,
+          busName: schedule.busName,
+          busCode: schedule.busName.split(' ')[0] || 'DL',
         }
+        const invoiceBuf = await bookingPdf(d)
+        const rows: [string, string][] = [
+          ['Booking reference', booking.reference],
+          ['Passenger', booking.passenger.fullName],
+          ['Phone', booking.passenger.phone],
+          ['Email', booking.passenger.email],
+          ['Route', `${schedule.originName} to ${schedule.destinationName}`],
+          ['Travel date', body.travelDate],
+          ['Departure', schedule.departureTime],
+          ['Bus', schedule.busName],
+          ['Seats', body.seats.join(', ')],
+          ['Passenger count', String(body.passengers.length)],
+          ['Fare per passenger', formatKES(booking.farePerPassenger)],
+          ['Total amount', formatKES(booking.totalFare)],
+          ['Boarding point', body.boardingPoint],
+          ['Drop-off point', body.dropoffPoint],
+          ['Payment status', booking.paymentStatus.toUpperCase()],
+        ]
+        await sendEmail({
+          bookingId,
+          type: 'new_booking',
+          to: owner,
+          subject: `NEW BOOKING: ${reference} ${schedule.originName} to ${schedule.destinationName}`,
+          html: emailLayout('New booking received', rows),
+          attachments: [
+            { filename: `invoice-${reference}.pdf`, content: invoiceBuf },
+          ],
+        })
       }
     } catch (emailError) {
       console.error('[api/bookings] email error:', emailError)
@@ -204,7 +199,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       reference,
-      bookingId: booking._id.toString(),
+      bookingId,
       accessToken: token,
       totalFare,
       expiresAt: booking.expiresAt,
@@ -214,3 +209,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to create booking' }, { status: 500 })
   }
 }
+
+// Export for use in other modules
+export { bookingStore, bookingItemsStore }

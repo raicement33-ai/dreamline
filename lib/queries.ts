@@ -1,53 +1,36 @@
-import 'server-only'
+import { towns } from './data/towns'
+import { routes } from './data/routes'
+import { schedules } from './data/schedules'
+import { buses } from './data/buses'
 import type { SeatState } from '@/lib/seats'
 import { nowMinutesInNairobi, timeToMinutes, todayInNairobi } from '@/lib/format'
 
-// MongoDB imports - this is the only database now
-import {
-  listTowns as listTownsMongo,
-  searchSchedules as searchSchedulesMongo,
-  getSchedule as getScheduleMongo,
-  getSeatStates as getSeatStatesMongo,
-  getBookingDetail as getBookingDetailMongo,
-  expireStaleBookings as expireStaleBookingsMongo,
-  getTownById as getTownByIdMongo,
-  getTownByName as getTownByNameMongo,
-} from './queries-mongodb'
+// In-memory booking storage (shared with bookings route)
+const bookingStore = new Map<string, any>()
+const bookingItemsStore = new Map<string, any[]>()
 
-// Re-export MongoDB functions as the primary interface
-export async function listTowns() {
-  try {
-    return await listTownsMongo()
-  } catch (error) {
-    console.error('[listTowns] MongoDB error:', error)
-    return []
+export function setBookingStore(store: Map<string, any>) {
+  for (const [key, value] of store.entries()) {
+    bookingStore.set(key, value)
   }
+}
+
+export function setBookingItemsStore(store: Map<string, any[]>) {
+  for (const [key, value] of store.entries()) {
+    bookingItemsStore.set(key, value)
+  }
+}
+
+export async function listTowns() {
+  return towns
 }
 
 export async function getTownById(id: string) {
-  try {
-    return await getTownByIdMongo(id)
-  } catch (error) {
-    console.error('[getTownById] MongoDB error:', error)
-    return null
-  }
+  return towns.find(t => t.id === id) || null
 }
 
 export async function getTownByName(name: string) {
-  try {
-    return await getTownByNameMongo(name)
-  } catch (error) {
-    console.error('[getTownByName] MongoDB error:', error)
-    return null
-  }
-}
-
-export async function expireStaleBookings() {
-  try {
-    return await expireStaleBookingsMongo()
-  } catch (error) {
-    console.error('[expireStaleBookings] MongoDB error:', error)
-  }
+  return towns.find(t => t.name === name) || null
 }
 
 export async function searchSchedules(opts: {
@@ -56,43 +39,161 @@ export async function searchSchedules(opts: {
   date: string
   seatClass?: 'standard' | 'vip' | 'any'
 }) {
-  try {
-    return await searchSchedulesMongo(opts)
-  } catch (error) {
-    console.error('[searchSchedules] MongoDB error:', error)
-    return []
+  const fromTown = towns.find(t => t.id === opts.fromId)
+  const toTown = towns.find(t => t.id === opts.toId)
+  if (!fromTown || !toTown) return []
+
+  const route = routes.find(r => r.originName === fromTown.name && r.destinationName === toTown.name)
+  if (!route) return []
+
+  const scheduleList = schedules.filter(s => s.routeId === route.id)
+  
+  const results = []
+  for (const schedule of scheduleList) {
+    const bus = buses.find(b => b.id === schedule.busId)
+    if (!bus) continue
+
+    if (opts.seatClass && opts.seatClass !== 'any' && bus.seatClass !== opts.seatClass) continue
+
+    const isToday = opts.date === todayInNairobi()
+    const nowMin = nowMinutesInNairobi()
+    const departureMin = timeToMinutes(schedule.departureTime)
+
+    if (isToday && departureMin <= nowMin + 30) continue
+
+    results.push({
+      scheduleId: schedule.id,
+      departureTime: schedule.departureTime,
+      arrivalTime: schedule.arrivalTime,
+      scheduleVerified: schedule.scheduleVerified,
+      boardingPoints: schedule.boardingPoints,
+      routeId: route.id,
+      corridor: route.corridor,
+      via: route.via,
+      durationMinutes: route.durationMinutes,
+      distanceKm: route.distanceKm,
+      fareStandard: route.fareStandard,
+      fareVip: route.fareVip,
+      fareVerified: route.fareVerified,
+      originName: fromTown.name,
+      destinationName: toTown.name,
+      busName: bus.name,
+      seatClass: bus.seatClass,
+      seatLayout: bus.seatLayout,
+      seatCount: bus.seatCount,
+      amenities: bus.amenities,
+      fare: bus.seatClass === 'vip' ? route.fareVip : route.fareStandard,
+      seatsLeft: bus.seatCount, // Simplified - all seats available
+    })
   }
+
+  return results.sort((a, b) => a.departureTime.localeCompare(b.departureTime))
 }
 
 export type SearchResult = Awaited<ReturnType<typeof searchSchedules>>[number]
 
 export async function getSchedule(scheduleId: string) {
-  try {
-    return await getScheduleMongo(scheduleId)
-  } catch (error) {
-    console.error('[getSchedule] MongoDB error:', error)
-    return null
+  const schedule = schedules.find(s => s.id === scheduleId)
+  if (!schedule) return null
+
+  const route = routes.find(r => r.id === schedule.routeId)
+  if (!route) return null
+
+  const bus = buses.find(b => b.id === schedule.busId)
+  if (!bus) return null
+
+  const fromTown = towns.find(t => t.name === route.originName)
+  const toTown = towns.find(t => t => t.name === route.destinationName)
+  if (!fromTown || !toTown) return null
+
+  return {
+    scheduleId: schedule.id,
+    departureTime: schedule.departureTime,
+    arrivalTime: schedule.arrivalTime,
+    scheduleVerified: schedule.scheduleVerified,
+    boardingPoints: schedule.boardingPoints,
+    dropoffPoints: schedule.dropoffPoints,
+    scheduleActive: true,
+    routeId: route.id,
+    routeActive: true,
+    corridor: route.corridor,
+    via: route.via,
+    durationMinutes: route.durationMinutes,
+    fareStandard: route.fareStandard,
+    fareVip: route.fareVip,
+    fareVerified: route.fareVerified,
+    originName: fromTown.name,
+    destinationName: toTown.name,
+    busId: bus.id,
+    busName: bus.name,
+    busActive: true,
+    seatClass: bus.seatClass,
+    seatLayout: bus.seatLayout,
+    seatCount: bus.seatCount,
+    amenities: bus.amenities,
+    fare: bus.seatClass === 'vip' ? route.fareVip : route.fareStandard,
   }
 }
 
 export type ScheduleDetail = NonNullable<Awaited<ReturnType<typeof getSchedule>>>
 
 export async function getSeatStates(scheduleId: string, date: string) {
-  try {
-    return await getSeatStatesMongo(scheduleId, date)
-  } catch (error) {
-    console.error('[getSeatStates] MongoDB error:', error)
-    return {}
+  // Simplified - all seats available
+  const schedule = schedules.find(s => s.id === scheduleId)
+  if (!schedule) return {}
+
+  const bus = buses.find(b => b.id === schedule.busId)
+  if (!bus) return {}
+
+  const states: Record<string, SeatState> = {}
+  const seatRows = bus.seatLayout === '2-2' ? 11 : 8
+  const seatsPerRow = bus.seatLayout === '2-2' ? 4 : 3
+
+  for (let row = 1; row <= seatRows; row++) {
+    for (let col = 1; col <= seatsPerRow; col++) {
+      const seat = `${row}${String.fromCharCode(64 + col)}`
+      states[seat] = 'available'
+    }
   }
+
+  return states
 }
 
 export async function getBookingDetail(reference: string) {
-  try {
-    return await getBookingDetailMongo(reference)
-  } catch (error) {
-    console.error('[getBookingDetail] MongoDB error:', error)
-    return null
+  const booking = bookingStore.get(reference.toUpperCase())
+  if (!booking) return null
+
+  const route = routes.find(r => r.id === booking.routeId)
+  const schedule = schedules.find(s => s.id === booking.scheduleId)
+  const bus = buses.find(b => b.id === booking.busId)
+
+  if (!route || !schedule || !bus) return null
+
+  const items = bookingItemsStore.get(booking.id) || []
+
+  return {
+    booking: {
+      ...booking,
+      id: booking.id,
+      passengerId: booking.passengerId,
+    },
+    passenger: booking.passenger,
+    originName: route.originName,
+    destinationName: route.destinationName,
+    corridor: route.corridor,
+    fareVerified: route.fareVerified,
+    departureTime: schedule.departureTime,
+    arrivalTime: schedule.arrivalTime,
+    scheduleVerified: schedule.scheduleVerified,
+    busName: bus.name,
+    busCode: bus.fleetCode || bus.name.split(' ')[0],
+    items,
+    payment: booking.payment || null,
+    paidPayment: booking.paidPayment || null,
+    receipt: booking.receipt || null,
+    ticket: booking.ticket || null,
   }
 }
 
 export type BookingDetail = NonNullable<Awaited<ReturnType<typeof getBookingDetail>>>
+
