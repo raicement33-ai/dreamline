@@ -613,26 +613,33 @@ function BookPageContent() {
       <div className="mx-auto max-w-2xl px-4 py-8 md:px-6">
         <Card>
           <CardHeader>
-            <CardTitle>Booking Received Successfully</CardTitle>
-            <p className="text-muted-foreground">
-              Your booking reference is <span className="font-mono font-bold">{bookingReference}</span>
+            <CardTitle className="text-gray-900">Booking Received Successfully</CardTitle>
+            <p className="text-gray-600">
+              Your booking reference is <span className="font-mono font-bold text-blue-600">{bookingReference}</span>
             </p>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-lg bg-accent/10 p-4">
-              <p className="text-sm text-muted-foreground">
-                An invoice and provisional ticket have been generated. Please wait for the M-Pesa payment prompt on the phone number you provided. Your ticket will only become valid for travel after successful payment confirmation.
+            <div className="rounded-lg bg-amber-50 border border-amber-200 p-4">
+              <p className="text-sm text-gray-900 font-semibold mb-2">Payment Status: PENDING PAYMENT</p>
+              <p className="text-sm text-gray-700">
+                Your booking has been received successfully. Please wait for the M-Pesa payment prompt on your phone and complete payment.
+              </p>
+              <p className="text-sm text-red-600 font-semibold mt-2">
+                IMPORTANT: This is a provisional ticket and is NOT valid for travel until payment has been successfully completed and verified. Once payment is confirmed, your ticket will be marked PAID and VALID FOR TRAVEL.
+              </p>
+              <p className="text-sm text-gray-700 mt-2">
+                For assistance, call <a href="tel:0733527077" className="font-semibold text-blue-600 hover:underline">0733 527 077</a>.
               </p>
             </div>
 
             {!paymentId ? (
-              <Button size="lg" className="w-full" onClick={initiatePayment} disabled={loading}>
+              <Button size="lg" className="w-full bg-green-600 hover:bg-green-700" onClick={initiatePayment} disabled={loading}>
                 {loading ? 'Initiating Payment...' : 'Pay with M-Pesa'}
               </Button>
             ) : (
               <div className="space-y-4">
                 <StatusPill status="pending" label="Payment Initiated" />
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-gray-600">
                   Check your phone for the M-Pesa STK Push prompt. Enter your PIN to complete the payment.
                 </p>
                 <Button
