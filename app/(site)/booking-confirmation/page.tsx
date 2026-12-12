@@ -5,9 +5,13 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import { PageHeader, StatusPill, UnpaidWarning } from '@/components/site/blocks'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { CheckCircle2, Download, RefreshCw } from 'lucide-react'
+import { CheckCircle2, Download, RefreshCw, Phone, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatKES, formatDate, formatTime } from '@/lib/format'
+import Link from 'next/link'
+
+const SUPPORT_PHONE = '0733527077'
+const SUPPORT_PHONE_FORMATTED = '0733 527 077'
 
 type BookingStatus = {
   reference: string
@@ -95,7 +99,7 @@ function BookingConfirmationContent() {
   if (loading) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center md:px-6">
-        <p className="text-muted-foreground">Loading booking details...</p>
+        <p className="text-gray-600">Loading booking details...</p>
       </div>
     )
   }
@@ -103,8 +107,8 @@ function BookingConfirmationContent() {
   if (!booking) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center md:px-6">
-        <h1 className="font-heading text-2xl font-bold">Booking Not Found</h1>
-        <p className="mt-4 text-muted-foreground">We couldn't find a booking with that reference.</p>
+        <h1 className="font-heading text-2xl font-bold text-gray-900">Booking Not Found</h1>
+        <p className="mt-4 text-gray-600">We couldn't find a booking with that reference.</p>
         <Button className="mt-6" onClick={() => router.push('/book')}>
           Book a Trip
         </Button>
@@ -131,51 +135,75 @@ function BookingConfirmationContent() {
         <CardContent className="space-y-4">
           <div className="grid gap-4 text-sm">
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Passenger</span>
-              <span className="font-medium">{booking.passenger.name}</span>
+              <span className="text-gray-600">Passenger</span>
+              <span className="font-medium text-gray-900">{booking.passenger.name}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Route</span>
-              <span className="font-medium">{booking.route.origin} to {booking.route.destination}</span>
+              <span className="text-gray-600">Route</span>
+              <span className="font-medium text-gray-900">{booking.route.origin} to {booking.route.destination}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Date</span>
-              <span className="font-medium">{formatDate(booking.travelDate)}</span>
+              <span className="text-gray-600">Date</span>
+              <span className="font-medium text-gray-900">{formatDate(booking.travelDate)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Departure</span>
-              <span className="font-medium">{formatTime(booking.departureTime)}</span>
+              <span className="text-gray-600">Departure</span>
+              <span className="font-medium text-gray-900">{formatTime(booking.departureTime)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Bus</span>
-              <span className="font-medium">{booking.busName}</span>
+              <span className="text-gray-600">Bus</span>
+              <span className="font-medium text-gray-900">{booking.busName}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Seats</span>
-              <span className="font-medium">{booking.seats.join(', ')}</span>
+              <span className="text-gray-600">Seats</span>
+              <span className="font-medium text-gray-900">{booking.seats.join(', ')}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Boarding</span>
-              <span className="font-medium">{booking.boardingPoint}</span>
+              <span className="text-gray-600">Boarding</span>
+              <span className="font-medium text-gray-900">{booking.boardingPoint}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">Drop-off</span>
-              <span className="font-medium">{booking.dropoffPoint}</span>
+              <span className="text-gray-600">Drop-off</span>
+              <span className="font-medium text-gray-900">{booking.dropoffPoint}</span>
             </div>
             <div className="border-t pt-4">
               <div className="flex justify-between">
-                <span className="font-semibold">Total Amount</span>
-                <span className="text-xl font-bold">{formatKES(booking.totalFare)}</span>
+                <span className="font-semibold text-gray-900">Total Amount</span>
+                <span className="text-xl font-bold text-gray-900">{formatKES(booking.totalFare)}</span>
               </div>
             </div>
           </div>
 
-          {!isPaid && <UnpaidWarning />}
+          {!isPaid && (
+            <div className="rounded-lg bg-amber-50 border border-amber-200 p-4">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="size-5 text-amber-600 mt-0.5 flex-shrink-0" />
+                <div className="text-sm text-amber-900">
+                  <p className="font-semibold mb-2">Payment Required</p>
+                  <p className="mb-2">Your booking has been received successfully. Please wait for the M-Pesa payment prompt on your phone and complete payment.</p>
+                  <p className="font-semibold text-amber-700">IMPORTANT: This is a provisional ticket and is NOT valid for travel until payment has been successfully completed and verified. Once payment is confirmed, your ticket will be marked PAID and VALID FOR TRAVEL.</p>
+                  <p className="mt-2 font-semibold">For assistance, call {SUPPORT_PHONE_FORMATTED}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {isPaid && (
+            <div className="rounded-lg bg-green-50 border border-green-200 p-4">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="size-5 text-green-600 mt-0.5 flex-shrink-0" />
+                <div className="text-sm text-green-900">
+                  <p className="font-semibold mb-1">Payment Confirmed</p>
+                  <p>Your ticket is now VALID FOR TRAVEL. You can download your official ticket below.</p>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-col gap-3 pt-4">
             {isPaid ? (
               <>
-                <Button className="w-full" onClick={downloadTicket}>
+                <Button className="w-full bg-green-600 hover:bg-green-700" onClick={downloadTicket}>
                   <Download className="mr-2 size-4" />
                   Download Ticket
                 </Button>
@@ -223,6 +251,14 @@ function BookingConfirmationContent() {
               Manage Booking
             </Button>
           </div>
+
+          <div className="flex items-center justify-center gap-2 pt-4 text-sm text-gray-600">
+            <Phone className="size-4" />
+            <span>Need help? Call </span>
+            <Link href={`tel:${SUPPORT_PHONE}`} className="font-semibold text-blue-600 hover:underline">
+              {SUPPORT_PHONE_FORMATTED}
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>
@@ -231,7 +267,7 @@ function BookingConfirmationContent() {
 
 export default function BookingConfirmationPage() {
   return (
-    <Suspense fallback={<div className="mx-auto max-w-2xl px-4 py-16 text-center md:px-6"><p className="text-muted-foreground">Loading...</p></div>}>
+    <Suspense fallback={<div className="mx-auto max-w-2xl px-4 py-16 text-center md:px-6"><p className="text-gray-600">Loading...</p></div>}>
       <BookingConfirmationContent />
     </Suspense>
   )

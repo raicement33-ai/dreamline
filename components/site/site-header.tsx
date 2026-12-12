@@ -1,14 +1,17 @@
 import Link from 'next/link'
-import { Ticket } from 'lucide-react'
+import { Ticket, Phone, MessageCircle } from 'lucide-react'
 import { mainNav } from '@/lib/nav'
 import { Logo } from './logo'
 import { MobileNav } from './mobile-nav'
 
+const SUPPORT_PHONE = '0733527077'
+const SUPPORT_PHONE_FORMATTED = '0733 527 077'
+
 export function SiteHeader({ announcement, phone }: { announcement?: string; phone?: string }) {
   return (
-    <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
+    <header className="sticky top-0 z-40 border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
       {announcement ? (
-        <div className="bg-ink px-4 py-2 text-center text-xs leading-relaxed text-ink-foreground md:text-sm">
+        <div className="bg-blue-600 px-4 py-2 text-center text-xs leading-relaxed text-white md:text-sm">
           {announcement}
         </div>
       ) : null}
@@ -19,7 +22,7 @@ export function SiteHeader({ announcement, phone }: { announcement?: string; pho
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-md px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-secondary hover:text-primary"
+              className="rounded-md px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-blue-600"
             >
               {item.label}
             </Link>
@@ -27,13 +30,20 @@ export function SiteHeader({ announcement, phone }: { announcement?: string; pho
         </nav>
         <div className="flex items-center gap-2">
           <Link
+            href={`tel:${SUPPORT_PHONE}`}
+            className="hidden items-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-700 sm:flex"
+          >
+            <Phone className="size-4" aria-hidden />
+            {SUPPORT_PHONE_FORMATTED}
+          </Link>
+          <Link
             href="/manage-booking"
-            className="hidden items-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/85 sm:flex"
+            className="hidden items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 sm:flex"
           >
             <Ticket className="size-4" aria-hidden />
             My Booking
           </Link>
-          <MobileNav phone={phone} />
+          <MobileNav phone={SUPPORT_PHONE_FORMATTED} />
         </div>
       </div>
     </header>

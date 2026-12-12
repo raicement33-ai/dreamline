@@ -5,6 +5,9 @@ import type { BookingDetail } from '@/lib/queries'
 import { formatDate, formatDateTime, formatKES, formatTime, statusLabel } from '@/lib/format'
 import { siteUrl } from '@/lib/site-url'
 
+const SUPPORT_PHONE = '0733527077'
+const SUPPORT_PHONE_FORMATTED = '0733 527 077'
+
 const NAVY = rgb(0.043, 0.227, 0.431)
 const AMBER = rgb(0.949, 0.659, 0.114)
 const INK = rgb(0.06, 0.106, 0.176)
@@ -99,19 +102,29 @@ export async function bookingPdf(d: BookingDetail) {
   if (!paid) {
     page.drawText('PENDING PAYMENT — NOT VALID FOR TRAVEL', {
       x: 40,
-      y: 80,
+      y: 110,
       size: 12,
       font: bold,
       color: RED,
     })
     page.drawText('This invoice will become valid for travel after successful payment confirmation.', {
       x: 40,
-      y: 60,
+      y: 90,
       size: 9,
       font,
       color: RED,
     })
   }
+  
+  // Add support phone
+  page.drawText(`Customer Support: ${SUPPORT_PHONE_FORMATTED}`, {
+    x: 40,
+    y: 55,
+    size: 9,
+    font: bold,
+    color: NAVY,
+  })
+  
   page.drawText(`Generated ${formatDateTime(new Date())} EAT`, { x: 40, y: 40, size: 9, font, color: MUTED })
   return Buffer.from(await pdf.save())
 }
@@ -160,10 +173,17 @@ export async function ticketPdf(d: BookingDetail) {
   }
   page.drawText('Please arrive at the boarding point at least 30 minutes before departure.', {
     x: 40,
-    y: 80,
+    y: 95,
     size: 10,
     font,
     color: MUTED,
+  })
+  page.drawText(`Customer Support: ${SUPPORT_PHONE_FORMATTED}`, {
+    x: 40,
+    y: 75,
+    size: 9,
+    font: bold,
+    color: NAVY,
   })
   page.drawText(`Issued ${formatDateTime(d.ticket.issuedAt)} EAT`, { x: 40, y: 50, size: 9, font, color: MUTED })
   return Buffer.from(await pdf.save())
@@ -239,6 +259,14 @@ export async function provisionalTicketPdf(d: BookingDetail) {
     color: RED,
   })
   y -= 20
+  page.drawText('Please wait for the M-Pesa payment prompt on your phone and complete payment.', {
+    x: 40,
+    y,
+    size: 9,
+    font,
+    color: MUTED,
+  })
+  y -= 12
   page.drawText('After successful payment, you will receive your official travel ticket', {
     x: 40,
     y,
@@ -253,6 +281,14 @@ export async function provisionalTicketPdf(d: BookingDetail) {
     size: 9,
     font,
     color: MUTED,
+  })
+  y -= 20
+  page.drawText(`Customer Support: ${SUPPORT_PHONE_FORMATTED}`, {
+    x: 40,
+    y,
+    size: 9,
+    font: bold,
+    color: NAVY,
   })
 
   page.drawText(`Generated ${formatDateTime(new Date())} EAT`, { x: 40, y: 40, size: 9, font, color: MUTED })

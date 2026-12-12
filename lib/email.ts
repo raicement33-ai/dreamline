@@ -1,6 +1,10 @@
 import 'server-only'
 import { Resend } from 'resend'
 
+const SUPPORT_PHONE = '0733527077'
+const SUPPORT_PHONE_FORMATTED = '0733 527 077'
+const WHATSAPP_URL = 'https://wa.me/254733527077'
+
 type Attachment = { filename: string; content: Buffer }
 
 export async function sendEmail(opts: {
@@ -67,5 +71,18 @@ export function emailLayout(title: string, rows: [string, string][], footer = ''
   <h1 style="font-size:20px;color:#0f1b2d;margin:0 0 12px">${escapeHtml(title)}</h1>
   <table style="border-collapse:collapse">${body}</table>
   ${footer ? `<p style="font-size:13px;color:#5b6472;margin-top:16px">${footer}</p>` : ''}
+  <div style="margin-top:20px;padding-top:16px;border-top:1px solid #e3e7ee">
+    <p style="font-size:13px;color:#5b6472;margin:0 0 8px">Need Help? Call ${SUPPORT_PHONE_FORMATTED}</p>
+    <p style="font-size:13px;color:#5b6472;margin:0"><a href="${WHATSAPP_URL}" style="color:#0b3a6e;text-decoration:none">WhatsApp Us</a></p>
+  </div>
   </div></div>`
+}
+
+export function paymentWarningHtml() {
+  return `<div style="background:#fff7ed;border:1px solid #fdba74;border-radius:8px;padding:16px;margin:20px 0">
+    <p style="margin:0 0 8px;font-size:14px;font-weight:600;color:#c2410c">IMPORTANT: Payment Required</p>
+    <p style="margin:0 0 8px;font-size:13px;color:#5b6472">Your booking has been received successfully. Please wait for the M-Pesa payment prompt on your phone and complete payment.</p>
+    <p style="margin:0 0 8px;font-size:13px;font-weight:600;color:#c2410c">This is a provisional ticket and is NOT valid for travel until payment has been successfully completed and verified. Once payment is confirmed, your ticket will be marked PAID and VALID FOR TRAVEL.</p>
+    <p style="margin:0;font-size:13px;color:#5b6472">For assistance, call ${SUPPORT_PHONE_FORMATTED}</p>
+  </div>`
 }

@@ -4,9 +4,12 @@ import { getSchedule, setBookingStore, setBookingItemsStore } from '@/lib/querie
 import { isValidSeat } from '@/lib/seats'
 import { randomCode } from '@/lib/booking-access'
 import { MAX_PASSENGERS, todayInNairobi, formatKES } from '@/lib/format'
-import { sendEmail, emailLayout } from '@/lib/email'
+import { sendEmail, emailLayout, paymentWarningHtml } from '@/lib/email'
 import { MAX_ADVANCE_DAYS } from '@/lib/format'
 import { bookingPdf } from '@/lib/pdf'
+
+const SUPPORT_PHONE = '0733527077'
+const SUPPORT_PHONE_FORMATTED = '0733 527 077'
 
 type CreateBookingRequest = {
   scheduleId: string
@@ -162,6 +165,7 @@ export async function POST(request: NextRequest) {
           destinationName: schedule.destinationName,
           busName: schedule.busName,
           busCode: schedule.busName.split(' ')[0] || 'DL',
+          items,
         }
         const invoiceBuf = await bookingPdf(d)
         const rows: [string, string][] = [
@@ -181,12 +185,13 @@ export async function POST(request: NextRequest) {
           ['Drop-off point', body.dropoffPoint],
           ['Payment status', booking.paymentStatus.toUpperCase()],
         ]
+        const html = emailLayout('New booking received', rows, paymentWarningHtml())
         await sendEmail({
           bookingId,
           type: 'new_booking',
           to: owner,
           subject: `NEW BOOKING: ${reference} ${schedule.originName} to ${schedule.destinationName}`,
-          html: emailLayout('New booking received', rows),
+          html,
           attachments: [
             { filename: `invoice-${reference}.pdf`, content: invoiceBuf },
           ],
