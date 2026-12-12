@@ -7,9 +7,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { Mail, MapPin, Phone, Send } from 'lucide-react'
+import { Mail, MapPin, Phone, Send, MessageCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { getSiteContent } from '@/lib/content'
+import Link from 'next/link'
+
+const SUPPORT_PHONE = '0733527077'
+const SUPPORT_PHONE_FORMATTED = '0733 527 077'
+const WHATSAPP_URL = 'https://wa.me/254733527077'
 
 export default function ContactPage() {
   const [loading, setLoading] = useState(false)
@@ -50,12 +55,12 @@ export default function ContactPage() {
         description="Get in touch with Dreamline Express for inquiries, support, or feedback."
       />
 
-      <section className="border-b bg-background py-16">
+      <section className="border-b bg-gray-50 py-16">
         <div className="mx-auto max-w-7xl px-4 md:px-6">
           <div className="grid gap-8 lg:grid-cols-2">
             <div>
-              <h2 className="font-heading text-2xl font-bold">Send Us a Message</h2>
-              <p className="mt-2 text-muted-foreground">
+              <h2 className="font-heading text-2xl font-bold text-gray-900">Send Us a Message</h2>
+              <p className="mt-2 text-gray-600">
                 Fill out the form below and we will get back to you as soon as possible.
               </p>
 
@@ -108,7 +113,7 @@ export default function ContactPage() {
                         required
                       />
                     </div>
-                    <Button type="submit" className="w-full" disabled={loading}>
+                    <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700" disabled={loading}>
                       {loading ? 'Sending...' : (
                         <>
                           <Send className="mr-2 size-4" />
@@ -122,42 +127,54 @@ export default function ContactPage() {
             </div>
 
             <div>
-              <h2 className="font-heading text-2xl font-bold">Contact Information</h2>
-              <p className="mt-2 text-muted-foreground">
+              <h2 className="font-heading text-2xl font-bold text-gray-900">Contact Information</h2>
+              <p className="mt-2 text-gray-600">
                 Reach out to us through any of these channels.
               </p>
 
               <div className="mt-6 space-y-4">
-                <Card>
+                <Card className="border-l-4 border-l-green-500">
                   <CardContent className="flex items-center gap-4 pt-6">
-                    <Phone className="size-6 text-primary shrink-0" />
+                    <Phone className="size-6 text-green-600 shrink-0" />
                     <div>
-                      <p className="text-sm text-muted-foreground">Phone</p>
-                      <a href="tel:+254700000000" className="font-semibold hover:text-primary">
-                        +254 700 000 000
-                      </a>
+                      <p className="text-sm text-gray-500">Phone</p>
+                      <Link href={`tel:${SUPPORT_PHONE}`} className="font-semibold text-gray-900 hover:text-green-600">
+                        {SUPPORT_PHONE_FORMATTED}
+                      </Link>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="border-l-4 border-l-green-500">
                   <CardContent className="flex items-center gap-4 pt-6">
-                    <Mail className="size-6 text-primary shrink-0" />
+                    <MessageCircle className="size-6 text-green-600 shrink-0" />
                     <div>
-                      <p className="text-sm text-muted-foreground">Email</p>
-                      <a href="mailto:info@dreamline.co.ke" className="font-semibold hover:text-primary">
+                      <p className="text-sm text-gray-500">WhatsApp</p>
+                      <Link href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-gray-900 hover:text-green-600">
+                        Chat with us
+                      </Link>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border-l-4 border-l-blue-500">
+                  <CardContent className="flex items-center gap-4 pt-6">
+                    <Mail className="size-6 text-blue-600 shrink-0" />
+                    <div>
+                      <p className="text-sm text-gray-500">Email</p>
+                      <a href="mailto:info@dreamline.co.ke" className="font-semibold text-gray-900 hover:text-blue-600">
                         info@dreamline.co.ke
                       </a>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card>
+                <Card className="border-l-4 border-l-blue-500">
                   <CardContent className="flex items-start gap-4 pt-6">
-                    <MapPin className="mt-1 size-6 text-primary shrink-0" />
+                    <MapPin className="mt-1 size-6 text-blue-600 shrink-0" />
                     <div>
-                      <p className="text-sm text-muted-foreground">Office Address</p>
-                      <p className="font-semibold">
+                      <p className="text-sm text-gray-500">Office Address</p>
+                      <p className="font-semibold text-gray-900">
                         Dreamline Express booking office<br />
                         Nairobi, Kenya
                       </p>
@@ -168,21 +185,21 @@ export default function ContactPage() {
 
               <Card className="mt-6">
                 <CardHeader>
-                  <CardTitle className="text-lg">Office Hours</CardTitle>
+                  <CardTitle className="text-lg text-gray-900">Office Hours</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Monday - Friday</span>
-                      <span>6:00 AM - 8:00 PM</span>
+                      <span className="text-gray-500">Monday - Friday</span>
+                      <span className="text-gray-900">6:00 AM - 8:00 PM</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Saturday - Sunday</span>
-                      <span>6:00 AM - 6:00 PM</span>
+                      <span className="text-gray-500">Saturday - Sunday</span>
+                      <span className="text-gray-900">6:00 AM - 6:00 PM</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Public Holidays</span>
-                      <span>7:00 AM - 5:00 PM</span>
+                      <span className="text-gray-500">Public Holidays</span>
+                      <span className="text-gray-900">7:00 AM - 5:00 PM</span>
                     </div>
                   </div>
                 </CardContent>
