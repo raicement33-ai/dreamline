@@ -17,12 +17,12 @@ import type { SeatState } from '@/lib/seats'
 
 type Town = { id: number; name: string; region: string }
 type SearchResult = {
-  scheduleId: number
+  scheduleId: string
   departureTime: string
   arrivalTime: string | null
   scheduleVerified: boolean
   boardingPoints: string[]
-  routeId: number
+  routeId: string
   corridor: string
   via: string[]
   durationMinutes: number | null
