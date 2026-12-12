@@ -93,22 +93,31 @@ export async function searchSchedules(opts: {
 export type SearchResult = Awaited<ReturnType<typeof searchSchedules>>[number]
 
 export async function getSchedule(scheduleId: string) {
-  console.log('[getSchedule] Looking up scheduleId:', scheduleId)
+  console.log('[getSchedule] Looking up scheduleId:', scheduleId, 'type:', typeof scheduleId)
+  console.log('[getSchedule] Total schedules available:', schedules.length)
+  console.log('[getSchedule] First 5 schedule IDs:', schedules.slice(0, 5).map(s => s.id))
+
   const schedule = schedules.find(s => s.id === scheduleId)
   if (!schedule) {
-    console.log('[getSchedule] Schedule not found. Available IDs:', schedules.map(s => s.id).slice(0, 10))
+    console.log('[getSchedule] Schedule not found. Looking for:', scheduleId)
+    console.log('[getSchedule] All available schedule IDs:', schedules.map(s => s.id))
     return null
   }
+
+  console.log('[getSchedule] Schedule found:', schedule.id)
+  console.log('[getSchedule] Route ID:', schedule.routeId, 'Bus ID:', schedule.busId)
 
   const route = routes.find(r => r.id === schedule.routeId)
   if (!route) {
     console.log('[getSchedule] Route not found:', schedule.routeId)
+    console.log('[getSchedule] Available route IDs:', routes.map(r => r.id).slice(0, 10))
     return null
   }
 
   const bus = buses.find(b => b.id === schedule.busId)
   if (!bus) {
     console.log('[getSchedule] Bus not found:', schedule.busId)
+    console.log('[getSchedule] Available bus IDs:', buses.map(b => b.id))
     return null
   }
 
