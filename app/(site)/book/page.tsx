@@ -15,7 +15,7 @@ import { Clock, MapPin, Users, X, Download } from 'lucide-react'
 import { formatKES, formatTime, formatDuration, todayInNairobi, addDays, MAX_ADVANCE_DAYS } from '@/lib/format'
 import type { SeatState } from '@/lib/seats'
 
-type Town = { id: number; name: string; region: string }
+type Town = { id: string; name: string; region: string }
 type SearchResult = {
   scheduleId: string
   departureTime: string
@@ -85,13 +85,13 @@ function BookPageContent() {
 
     if (from && to && date) {
       setSearchDefaults({
-        from: Number(from),
-        to: Number(to),
+        from,
+        to,
         date,
         pax: pax ? Number(pax) : 1,
         cls: cls || 'any',
       })
-      performSearch(Number(from), Number(to), date, cls || 'any')
+      performSearch(from, to, date, cls || 'any')
     }
   }, [searchParams])
 
@@ -103,7 +103,7 @@ function BookPageContent() {
       .catch((err) => toast.error('Failed to load towns'))
   }, [])
 
-  const performSearch = async (fromId: number, toId: number, date: string, cls: string) => {
+  const performSearch = async (fromId: string, toId: string, date: string, cls: string) => {
     setLoading(true)
     try {
       const res = await fetch(`/api/schedules/search?from=${fromId}&to=${toId}&date=${date}&cls=${cls}`)

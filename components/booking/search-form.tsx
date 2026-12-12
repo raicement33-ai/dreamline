@@ -6,7 +6,7 @@ import { ArrowLeftRight, Search } from 'lucide-react'
 import { fieldClass } from '@/components/site/blocks'
 import { cn } from '@/lib/utils'
 
-type Town = { id: number; name: string; region: string }
+type Town = { id: string; name: string; region: string }
 
 export function SearchForm({
   towns,
