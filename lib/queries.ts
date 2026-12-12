@@ -39,19 +39,32 @@ export async function searchSchedules(opts: {
   date: string
   seatClass?: 'standard' | 'vip' | 'any'
 }) {
+  console.log('[searchSchedules] opts:', opts)
   const fromTown = towns.find(t => t.id === opts.fromId)
   const toTown = towns.find(t => t.id === opts.toId)
-  if (!fromTown || !toTown) return []
+  console.log('[searchSchedules] fromTown:', fromTown?.name, 'toTown:', toTown?.name)
+  if (!fromTown || !toTown) {
+    console.log('[searchSchedules] Towns not found')
+    return []
+  }
 
   const route = routes.find(r => r.originName === fromTown.name && r.destinationName === toTown.name)
-  if (!route) return []
+  console.log('[searchSchedules] route:', route?.id)
+  if (!route) {
+    console.log('[searchSchedules] Route not found for:', fromTown.name, 'to', toTown.name)
+    return []
+  }
 
   const scheduleList = schedules.filter(s => s.routeId === route.id)
-  
+  console.log('[searchSchedules] scheduleList length:', scheduleList.length)
+
   const results = []
   for (const schedule of scheduleList) {
     const bus = buses.find(b => b.id === schedule.busId)
-    if (!bus) continue
+    if (!bus) {
+      console.log('[searchSchedules] Bus not found:', schedule.busId)
+      continue
+    }
 
     if (opts.seatClass && opts.seatClass !== 'any' && bus.seatClass !== opts.seatClass) continue
 
@@ -87,6 +100,7 @@ export async function searchSchedules(opts: {
     })
   }
 
+  console.log('[searchSchedules] results length:', results.length)
   return results.sort((a, b) => a.departureTime.localeCompare(b.departureTime))
 }
 
