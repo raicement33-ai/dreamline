@@ -6,38 +6,42 @@ This is a Next.js 16 application for Dreamline Express bus booking system, built
 - TypeScript
 - Tailwind CSS
 - shadcn/ui components
-- **MongoDB with Mongoose** (or PostgreSQL with Drizzle ORM as fallback)
-- Better Auth for admin authentication
+- **Frontend-first architecture with local data** (no database required for basic operation)
+- In-memory booking storage (for demo purposes)
 - M-Pesa Daraja integration for payments
 - Resend for email notifications
 - PDF generation for receipts and tickets
 - QR code generation for tickets
 
+## Current Architecture
+
+### Data Storage
+The application now uses local TypeScript data files for routes, towns, schedules, and buses:
+- `lib/data/towns.ts` - 51 Kenyan towns
+- `lib/data/routes.ts` - 39 routes with fares
+- `lib/data/schedules.ts` - Auto-generated schedules
+- `lib/data/buses.ts` - 5 bus configurations
+
+### Booking Storage
+Bookings are stored in-memory using Maps. Note: In production, you should use a real database (MongoDB, PostgreSQL, or Vercel KV) for persistence across server restarts.
+
+### Database Support (Optional)
+The codebase includes MongoDB and PostgreSQL support, but they are not required for the basic booking flow. To use a database:
+- Set `MONGODB_URI` for MongoDB
+- Set `DATABASE_URL` for PostgreSQL
+
 ## Environment Variables
 
-Create a `.env.local` file with the following variables:
+See `ENVIRONMENT_VARIABLES.md` for complete documentation.
 
-### Required Variables (MongoDB)
-```env
-MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/database
-BETTER_AUTH_SECRET=your-secret-key-min-32-characters
-BETTER_AUTH_URL=https://your-domain.com
-ADMIN_EMAILS=admin@example.com,another-admin@example.com
-```
-
-### Optional (PostgreSQL - if not using MongoDB)
-```env
-DATABASE_URL=postgresql://user:password@host:port/database
-```
-
-### Email (Resend)
+### Email (Resend) - Required for email notifications
 ```env
 RESEND_API_KEY=re_xxxxxxxxxxxxx
 BOOKING_SENDER_EMAIL=noreply@dreamline.co.ke
 BOOKING_RECEIVER_EMAIL=bookings@dreamline.co.ke
 ```
 
-### M-Pesa (Safaricom Daraja)
+### M-Pesa (Safaricom Daraja) - Required for payments
 ```env
 MPESA_CONSUMER_KEY=your-consumer-key
 MPESA_CONSUMER_SECRET=your-consumer-secret
@@ -48,6 +52,22 @@ MPESA_TRANSACTION_TYPE=CustomerPayBillOnline
 MPESA_PARTY_B=174379
 MPESA_CALLBACK_BASE_URL=https://your-domain.com
 ```
+
+### Optional - Database (Not required for basic operation)
+```env
+MONGODB_URI=mongodb+srv://username:password@cluster.mongodb.net/database
+DATABASE_URL=postgresql://user:password@host:port/database
+BETTER_AUTH_SECRET=your-secret-key-min-32-characters
+BETTER_AUTH_URL=https://your-domain.com
+ADMIN_EMAILS=admin@example.com
+```
+
+## Customer Support
+Official customer support number: **0733 527 077**
+- Phone: `tel:0733527077`
+- WhatsApp: `https://wa.me/254733527077`
+
+This number is hardcoded throughout the website.
 
 ### Vercel (automatically set when deployed)
 ```env
