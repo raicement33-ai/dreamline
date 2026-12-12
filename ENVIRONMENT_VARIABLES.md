@@ -86,8 +86,8 @@ Add all environment variables in Vercel project settings under "Environment Vari
 
 ```env
 RESEND_API_KEY=re_xxxxxxxxxxxxx
-BOOKING_SENDER_EMAIL=noreply@dreamline.co.ke
-BOOKING_RECEIVER_EMAIL=bookings@dreamline.co.ke
+BOOKING_SENDER_EMAIL=dreamlineexpress977@gmail.com
+BOOKING_RECEIVER_EMAIL=dreamlineexpress977@gmail.com
 MPESA_CONSUMER_KEY=your-consumer-key
 MPESA_CONSUMER_SECRET=your-consumer-secret
 MPESA_SHORTCODE=174379
@@ -95,10 +95,10 @@ MPESA_PASSKEY=your-passkey
 MPESA_ENV=production
 MPESA_TRANSACTION_TYPE=CustomerPayBillOnline
 MPESA_PARTY_B=174379
-MPESA_CALLBACK_BASE_URL=https://dreamline-express.co.ke
+MPESA_CALLBACK_BASE_URL=https://www.dreamline-express.co.ke
 ```
 
-**Important:** Set `MPESA_ENV=production` for live payments and ensure `MPESA_CALLBACK_BASE_URL` is set to `https://dreamline-express.co.ke` for production callbacks.
+**Important:** Set `MPESA_ENV=production` for live payments and ensure `MPESA_CALLBACK_BASE_URL` is set to `https://www.dreamline-express.co.ke` for production callbacks.
 
 ## Customer Support Number
 
