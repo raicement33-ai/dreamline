@@ -93,18 +93,31 @@ export async function searchSchedules(opts: {
 export type SearchResult = Awaited<ReturnType<typeof searchSchedules>>[number]
 
 export async function getSchedule(scheduleId: string) {
+  console.log('[getSchedule] Looking up scheduleId:', scheduleId)
   const schedule = schedules.find(s => s.id === scheduleId)
-  if (!schedule) return null
+  if (!schedule) {
+    console.log('[getSchedule] Schedule not found. Available IDs:', schedules.map(s => s.id).slice(0, 10))
+    return null
+  }
 
   const route = routes.find(r => r.id === schedule.routeId)
-  if (!route) return null
+  if (!route) {
+    console.log('[getSchedule] Route not found:', schedule.routeId)
+    return null
+  }
 
   const bus = buses.find(b => b.id === schedule.busId)
-  if (!bus) return null
+  if (!bus) {
+    console.log('[getSchedule] Bus not found:', schedule.busId)
+    return null
+  }
 
   const fromTown = towns.find(t => t.name === route.originName)
-  const toTown = towns.find(t => t => t.name === route.destinationName)
-  if (!fromTown || !toTown) return null
+  const toTown = towns.find(t => t.name === route.destinationName)
+  if (!fromTown || !toTown) {
+    console.log('[getSchedule] Town not found:', route.originName, route.destinationName)
+    return null
+  }
 
   return {
     scheduleId: schedule.id,

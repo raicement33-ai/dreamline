@@ -32,32 +32,41 @@ setBookingItemsStore(bookingItemsStore)
 
 export async function POST(request: NextRequest) {
   try {
+    console.log('[api/bookings] Received booking request')
     const body: CreateBookingRequest = await request.json()
+    console.log('[api/bookings] Request body:', { scheduleId: body.scheduleId, travelDate: body.travelDate, seatClass: body.seatClass, seats: body.seats, passengers: body.passengers.length })
 
     // Validate required fields
     if (!body.scheduleId || !body.travelDate || !body.seatClass || !body.seats.length || !body.passengers.length) {
+      console.log('[api/bookings] Missing required fields')
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
     }
 
     if (body.seats.length !== body.passengers.length) {
+      console.log('[api/bookings] Seat count mismatch')
       return NextResponse.json({ error: 'Seat count must match passenger count' }, { status: 400 })
     }
 
     if (body.seats.length > MAX_PASSENGERS) {
+      console.log('[api/bookings] Too many passengers')
       return NextResponse.json({ error: `Maximum ${MAX_PASSENGERS} passengers per booking` }, { status: 400 })
     }
 
     // Validate seats
     for (const seat of body.seats) {
       if (!isValidSeat(seat)) {
+        console.log('[api/bookings] Invalid seat:', seat)
         return NextResponse.json({ error: `Invalid seat: ${seat}` }, { status: 400 })
       }
     }
 
+    console.log('[api/bookings] Fetching schedule:', body.scheduleId)
     const schedule = await getSchedule(body.scheduleId)
     if (!schedule) {
+      console.log('[api/bookings] Schedule not found:', body.scheduleId)
       return NextResponse.json({ error: 'Schedule not found' }, { status: 404 })
     }
+    console.log('[api/bookings] Schedule found:', schedule.scheduleId)
 
     // Validate travel date
     const today = todayInNairobi()
@@ -65,19 +74,23 @@ export async function POST(request: NextRequest) {
     maxDate.setDate(maxDate.getDate() + MAX_ADVANCE_DAYS)
 
     if (body.travelDate < today || body.travelDate > maxDate.toISOString().split('T')[0]) {
+      console.log('[api/bookings] Invalid travel date')
       return NextResponse.json({ error: 'Invalid travel date' }, { status: 400 })
     }
 
     // Validate seat class
     if (body.seatClass !== schedule.seatClass) {
+      console.log('[api/bookings] Seat class mismatch')
       return NextResponse.json({ error: 'Seat class mismatch' }, { status: 400 })
     }
 
     // Validate boarding/drop-off points
     if (schedule.boardingPoints.length && !schedule.boardingPoints.includes(body.boardingPoint)) {
+      console.log('[api/bookings] Invalid boarding point')
       return NextResponse.json({ error: 'Invalid boarding point' }, { status: 400 })
     }
     if (schedule.dropoffPoints.length && !schedule.dropoffPoints.includes(body.dropoffPoint)) {
+      console.log('[api/bookings] Invalid drop-off point')
       return NextResponse.json({ error: 'Invalid drop-off point' }, { status: 400 })
     }
 
@@ -95,6 +108,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (bookedSeats.size > 0) {
+      console.log('[api/bookings] Seats already booked:', Array.from(bookedSeats))
       return NextResponse.json({ error: `Seats already booked: ${Array.from(bookedSeats).join(', ')}` }, { status: 409 })
     }
 
@@ -102,6 +116,8 @@ export async function POST(request: NextRequest) {
     const reference = randomCode()
     const farePerPassenger = schedule.fare
     const totalFare = farePerPassenger * body.seats.length
+
+    console.log('[api/bookings] Creating booking:', reference)
 
     // Create booking
     const bookingId = `booking-${Date.now()}`
@@ -154,9 +170,12 @@ export async function POST(request: NextRequest) {
     // Grant access
     const token = randomCode()
 
+    console.log('[api/bookings] Booking created successfully:', reference)
+
     // Send booking notification email with invoice attachment
     try {
       const owner = process.env.BOOKING_RECEIVER_EMAIL
+      console.log('[api/bookings] Sending email to:', owner)
       if (owner) {
         const d = {
           booking,
@@ -186,7 +205,7 @@ export async function POST(request: NextRequest) {
           ['Payment status', booking.paymentStatus.toUpperCase()],
         ]
         const html = emailLayout('New booking received', rows, paymentWarningHtml())
-        await sendEmail({
+        const emailStatus = await sendEmail({
           bookingId,
           type: 'new_booking',
           to: owner,
@@ -196,6 +215,9 @@ export async function POST(request: NextRequest) {
             { filename: `invoice-${reference}.pdf`, content: invoiceBuf },
           ],
         })
+        console.log('[api/bookings] Email status:', emailStatus)
+      } else {
+        console.log('[api/bookings] BOOKING_RECEIVER_EMAIL not configured')
       }
     } catch (emailError) {
       console.error('[api/bookings] email error:', emailError)
@@ -210,7 +232,7 @@ export async function POST(request: NextRequest) {
       expiresAt: booking.expiresAt,
     })
   } catch (error) {
-    console.error('[api/bookings]', error)
+    console.error('[api/bookings] Error:', error)
     return NextResponse.json({ error: 'Failed to create booking' }, { status: 500 })
   }
 }
