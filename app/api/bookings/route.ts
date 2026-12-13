@@ -185,6 +185,7 @@ export async function POST(request: NextRequest) {
         })
       }
     } catch (emailError) {
+      console.error('[api/bookings] Email error:', emailError)
       // Don't fail the booking if email fails
     }
 

@@ -56,7 +56,7 @@ export async function hasBookingAccess(ref: string) {
 }
 
 const REF_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-export function randomCode(length: number) {
+export function randomCode(length: number = 8) {
   const bytes = randomBytes(length)
   let out = ''
   for (let i = 0; i < length; i++) out += REF_ALPHABET[bytes[i] % REF_ALPHABET.length]
