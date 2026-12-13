@@ -14,7 +14,13 @@ export const towns: Town[] = [
   { id: '6', name: 'Voi', region: 'Coast' },
   { id: '7', name: 'Mariakani', region: 'Coast' },
   { id: '8', name: 'Kwale', region: 'Coast' },
-  
+  { id: '52', name: 'Watamu', region: 'Coast' },
+  { id: '53', name: 'Bamburi', region: 'Coast' },
+  { id: '54', name: 'Mtwapa', region: 'Coast' },
+  { id: '55', name: 'Mpeketoni', region: 'Coast' },
+  { id: '56', name: 'Ukunda', region: 'Coast' },
+  { id: '57', name: 'Mokowe', region: 'Coast' },
+
   // Nairobi area
   { id: '9', name: 'Nairobi', region: 'Nairobi' },
   { id: '10', name: 'Thika', region: 'Nairobi' },
@@ -24,7 +30,7 @@ export const towns: Town[] = [
   { id: '14', name: 'Limuru', region: 'Nairobi' },
   { id: '15', name: 'Athi River', region: 'Nairobi' },
   { id: '16', name: 'Kitengela', region: 'Nairobi' },
-  
+
   // Rift Valley
   { id: '17', name: 'Nakuru', region: 'Rift Valley' },
   { id: '18', name: 'Naivasha', region: 'Rift Valley' },
@@ -43,7 +49,15 @@ export const towns: Town[] = [
   { id: '31', name: 'Eldama Ravine', region: 'Rift Valley' },
   { id: '32', name: 'Kabarnet', region: 'Rift Valley' },
   { id: '33', name: "Moi's Bridge", region: 'Rift Valley' },
-  
+  { id: '58', name: 'Siaya', region: 'Rift Valley' },
+  { id: '59', name: 'Busia', region: 'Rift Valley' },
+  { id: '60', name: 'Malaba', region: 'Rift Valley' },
+  { id: '61', name: 'Kendu Bay', region: 'Rift Valley' },
+  { id: '62', name: 'Oyugis', region: 'Rift Valley' },
+  { id: '63', name: 'Nyawita', region: 'Rift Valley' },
+  { id: '64', name: 'Mumias', region: 'Rift Valley' },
+  { id: '65', name: 'Kapsabet', region: 'Rift Valley' },
+
   // Eastern
   { id: '34', name: 'Meru', region: 'Eastern' },
   { id: '35', name: 'Embu', region: 'Eastern' },
@@ -63,6 +77,10 @@ export const towns: Town[] = [
   { id: '49', name: 'Marsabit', region: 'Eastern' },
   { id: '50', name: 'Lodwar', region: 'Eastern' },
   { id: '51', name: 'Kakuma', region: 'Eastern' },
+  { id: '66', name: 'Kitui', region: 'Eastern' },
+
+  // International
+  { id: '67', name: 'Kampala', region: 'International' },
 ]
 
 export const townMap = new Map(towns.map(t => [t.name, t]))
