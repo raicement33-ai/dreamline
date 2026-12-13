@@ -76,6 +76,7 @@ function BookPageContent() {
   const [bookingReference, setBookingReference] = useState('')
   const [accessToken, setAccessToken] = useState('')
   const [paymentId, setPaymentId] = useState<number | null>(null)
+  const [emailStatus, setEmailStatus] = useState<'sent' | 'failed' | 'not_configured' | null>(null)
 
   const today = todayInNairobi()
   const maxDate = addDays(today, MAX_ADVANCE_DAYS)
@@ -217,6 +218,10 @@ function BookPageContent() {
       const data = await res.json()
       setBookingReference(data.reference)
       setAccessToken(data.token)
+      setEmailStatus(data.emailStatus || null)
+      if (data.emailStatus === 'failed' || data.emailStatus === 'not_configured') {
+        console.warn('Email status:', data.emailStatus, data.emailError)
+      }
       setStep('payment')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to create booking')
@@ -635,6 +640,27 @@ function BookPageContent() {
                 For assistance, call <a href="tel:0733527077" className="font-semibold text-blue-600 hover:underline">0733 527 077</a>.
               </p>
             </div>
+
+            {emailStatus === 'sent' && (
+              <div className="rounded-lg bg-green-50 border border-green-200 p-4">
+                <p className="text-sm text-gray-900 font-semibold">Email Status: Sent</p>
+                <p className="text-sm text-gray-700">Booking confirmation email has been sent to the administrator.</p>
+              </div>
+            )}
+
+            {emailStatus === 'failed' && (
+              <div className="rounded-lg bg-red-50 border border-red-200 p-4">
+                <p className="text-sm text-gray-900 font-semibold">Email Status: Failed</p>
+                <p className="text-sm text-gray-700">There was an issue sending the booking email. Please check with support.</p>
+              </div>
+            )}
+
+            {emailStatus === 'not_configured' && (
+              <div className="rounded-lg bg-yellow-50 border border-yellow-200 p-4">
+                <p className="text-sm text-gray-900 font-semibold">Email Status: Not Configured</p>
+                <p className="text-sm text-gray-700">Email service is not configured. Please contact support.</p>
+              </div>
+            )}
 
             {!paymentId ? (
               <Button size="lg" className="w-full bg-green-600 hover:bg-green-700" onClick={initiatePayment} disabled={loading}>

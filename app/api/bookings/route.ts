@@ -155,8 +155,11 @@ export async function POST(request: NextRequest) {
     const token = randomCode()
 
     // Send booking notification email (PDF disabled to prevent size error)
+    let emailStatus: 'sent' | 'failed' | 'not_configured' = 'not_configured'
+    let emailError: string | null = null
     try {
       const owner = process.env.BOOKING_RECEIVER_EMAIL
+      console.log('[api/bookings] Email config check:', { hasOwner: !!owner, owner })
       if (owner) {
         const rows: [string, string][] = [
           ['Booking reference', booking.reference],
@@ -176,15 +179,21 @@ export async function POST(request: NextRequest) {
           ['Payment status', booking.paymentStatus.toUpperCase()],
         ]
         const html = emailLayout('New booking received', rows, paymentWarningHtml())
-        await sendEmail({
+        emailStatus = await sendEmail({
           bookingId,
           type: 'new_booking',
           to: owner,
           subject: `NEW BOOKING: ${reference} ${schedule.originName} to ${schedule.destinationName}`,
           html,
         })
+        console.log('[api/bookings] Email status:', emailStatus)
+      } else {
+        emailError = 'BOOKING_RECEIVER_EMAIL not configured'
+        console.error('[api/bookings]', emailError)
       }
     } catch (emailError) {
+      emailStatus = 'failed'
+      emailError = emailError instanceof Error ? emailError.message : 'Unknown email error'
       console.error('[api/bookings] Email error:', emailError)
       // Don't fail the booking if email fails
     }
@@ -195,6 +204,8 @@ export async function POST(request: NextRequest) {
       accessToken: token,
       totalFare,
       expiresAt: booking.expiresAt,
+      emailStatus,
+      emailError,
     })
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
