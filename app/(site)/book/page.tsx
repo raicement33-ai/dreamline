@@ -14,6 +14,7 @@ import { toast } from 'sonner'
 import { Clock, MapPin, Users, X, Download } from 'lucide-react'
 import { formatKES, formatTime, formatDuration, todayInNairobi, addDays, MAX_ADVANCE_DAYS } from '@/lib/format'
 import type { SeatState } from '@/lib/seats'
+import { trackViewRoutes, trackSearchJourney, trackSelectSchedule, trackSelectSeats, trackBeginCheckout, trackSubmitBooking } from '@/lib/gtm'
 
 type Town = { id: string; name: string; region: string }
 type SearchResult = {
@@ -102,6 +103,11 @@ function BookPageContent() {
     }
   }, [searchParams])
 
+  // Track page view on mount
+  useEffect(() => {
+    trackViewRoutes()
+  }, [])
+
   // Fetch towns on mount
   useEffect(() => {
     fetch('/api/towns')
@@ -119,6 +125,12 @@ function BookPageContent() {
       setResults(data)
       if (data.length > 0) {
         setStep('results')
+        // Track search event
+        const fromTown = towns.find(t => t.id === fromId)
+        const toTown = towns.find(t => t.id === toId)
+        if (fromTown && toTown) {
+          trackSearchJourney(fromTown.name, toTown.name, date)
+        }
       } else {
         toast.error('No schedules found for this route and date')
       }
@@ -142,6 +154,8 @@ function BookPageContent() {
       setSeatStates(states)
 
       setStep('seats')
+      // Track schedule selection
+      trackSelectSchedule(schedule.scheduleId, schedule.departureTime)
     } catch (err) {
       toast.error('Failed to load schedule details')
     } finally {
@@ -172,6 +186,8 @@ function BookPageContent() {
     setBoardingPoint(selectedSchedule?.boardingPoints[0] || '')
     setDropoffPoint(selectedSchedule?.dropoffPoints[0] || '')
     setStep('passengers')
+    // Track seat selection
+    trackSelectSeats(selectedSeats.length, selectedSeats)
   }
 
   const proceedToConfirm = () => {
@@ -188,6 +204,11 @@ function BookPageContent() {
       return
     }
     setStep('confirm')
+    // Track begin checkout
+    if (selectedSchedule) {
+      const totalFare = selectedSchedule.fare * selectedSeats.length
+      trackBeginCheckout('pending', totalFare, passengers.length)
+    }
   }
 
   const createBooking = async () => {
@@ -223,6 +244,11 @@ function BookPageContent() {
       setEmailError(data.emailError || null)
       if (data.emailStatus === 'failed' || data.emailStatus === 'not_configured') {
         console.warn('Email status:', data.emailStatus, data.emailError)
+      }
+      // Track booking submission
+      if (selectedSchedule) {
+        const totalFare = selectedSchedule.fare * selectedSeats.length
+        trackSubmitBooking(data.reference, totalFare, passengers.length)
       }
       setStep('payment')
     } catch (err) {
