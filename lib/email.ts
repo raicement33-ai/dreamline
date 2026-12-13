@@ -17,12 +17,12 @@ export async function sendEmail(opts: {
   attachments?: Attachment[]
 }) {
   const apiKey = process.env.RESEND_API_KEY
-  const from = process.env.BOOKING_SENDER_EMAIL
+  const from = process.env.BOOKING_SENDER_EMAIL || 'noreply@dreamline-express.co.ke'
   let status: 'sent' | 'failed' | 'not_configured' = 'not_configured'
   let providerId: string | null = null
   let error: string | null = null
 
-  if (apiKey && from) {
+  if (apiKey) {
     try {
       const resend = new Resend(apiKey)
       const { data, error: err } = await resend.emails.send({
@@ -45,13 +45,13 @@ export async function sendEmail(opts: {
       error = e instanceof Error ? e.message : 'Unknown error'
     }
   } else {
-    error = 'RESEND_API_KEY or BOOKING_SENDER_EMAIL not configured'
+    error = 'RESEND_API_KEY not configured'
   }
 
   if (error) console.error('[email]', opts.type, error)
   // Log email status instead of storing in database
-  console.log('[email log]', { bookingId: opts.bookingId, type: opts.type, to: opts.to, status, providerId, error })
-  return status
+  console.log('[email log]', { bookingId: opts.bookingId, type: opts.type, to: opts.to, from, status, providerId, error })
+  return { status, error }
 }
 
 export function escapeHtml(s: string) {

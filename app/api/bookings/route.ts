@@ -159,7 +159,8 @@ export async function POST(request: NextRequest) {
     let emailError: string | null = null
     try {
       const owner = process.env.BOOKING_RECEIVER_EMAIL
-      console.log('[api/bookings] Email config check:', { hasOwner: !!owner, owner })
+      const sender = process.env.BOOKING_SENDER_EMAIL || 'noreply@dreamline-express.co.ke'
+      console.log('[api/bookings] Email config check:', { hasOwner: !!owner, owner, sender })
       if (owner) {
         const rows: [string, string][] = [
           ['Booking reference', booking.reference],
@@ -179,14 +180,16 @@ export async function POST(request: NextRequest) {
           ['Payment status', booking.paymentStatus.toUpperCase()],
         ]
         const html = emailLayout('New booking received', rows, paymentWarningHtml())
-        emailStatus = await sendEmail({
+        const emailResult = await sendEmail({
           bookingId,
           type: 'new_booking',
           to: owner,
           subject: `NEW BOOKING: ${reference} ${schedule.originName} to ${schedule.destinationName}`,
           html,
         })
-        console.log('[api/bookings] Email status:', emailStatus)
+        emailStatus = emailResult.status
+        emailError = emailResult.error
+        console.log('[api/bookings] Email status:', emailStatus, emailError)
       } else {
         emailError = 'BOOKING_RECEIVER_EMAIL not configured'
         console.error('[api/bookings]', emailError)

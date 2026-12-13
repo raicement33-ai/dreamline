@@ -77,6 +77,7 @@ function BookPageContent() {
   const [accessToken, setAccessToken] = useState('')
   const [paymentId, setPaymentId] = useState<number | null>(null)
   const [emailStatus, setEmailStatus] = useState<'sent' | 'failed' | 'not_configured' | null>(null)
+  const [emailError, setEmailError] = useState<string | null>(null)
 
   const today = todayInNairobi()
   const maxDate = addDays(today, MAX_ADVANCE_DAYS)
@@ -219,6 +220,7 @@ function BookPageContent() {
       setBookingReference(data.reference)
       setAccessToken(data.token)
       setEmailStatus(data.emailStatus || null)
+      setEmailError(data.emailError || null)
       if (data.emailStatus === 'failed' || data.emailStatus === 'not_configured') {
         console.warn('Email status:', data.emailStatus, data.emailError)
       }
@@ -652,6 +654,7 @@ function BookPageContent() {
               <div className="rounded-lg bg-red-50 border border-red-200 p-4">
                 <p className="text-sm text-gray-900 font-semibold">Email Status: Failed</p>
                 <p className="text-sm text-gray-700">There was an issue sending the booking email. Please check with support.</p>
+                {emailError && <p className="text-xs text-gray-500 mt-1">Error: {emailError}</p>}
               </div>
             )}
 
