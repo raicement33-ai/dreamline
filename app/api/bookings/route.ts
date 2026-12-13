@@ -154,20 +154,10 @@ export async function POST(request: NextRequest) {
     // Grant access
     const token = randomCode()
 
-    // Send booking notification email with invoice attachment
+    // Send booking notification email (PDF disabled to prevent size error)
     try {
       const owner = process.env.BOOKING_RECEIVER_EMAIL
       if (owner) {
-        const d = {
-          booking,
-          passenger: booking.passenger,
-          originName: schedule.originName,
-          destinationName: schedule.destinationName,
-          busName: schedule.busName,
-          busCode: schedule.busName.split(' ')[0] || 'DL',
-          items,
-        }
-        const invoiceBuf = await bookingPdf(d)
         const rows: [string, string][] = [
           ['Booking reference', booking.reference],
           ['Passenger', booking.passenger.fullName],
@@ -192,9 +182,6 @@ export async function POST(request: NextRequest) {
           to: owner,
           subject: `NEW BOOKING: ${reference} ${schedule.originName} to ${schedule.destinationName}`,
           html,
-          attachments: [
-            { filename: `invoice-${reference}.pdf`, content: invoiceBuf },
-          ],
         })
       }
     } catch (emailError) {
