@@ -1,7 +1,6 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { getBookingDetail } from '@/lib/queries'
-import { bookingPdf } from '@/lib/pdf'
 import { hasBookingAccess } from '@/lib/booking-access'
 
 export async function GET(
@@ -22,16 +21,21 @@ export async function GET(
       return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
     }
 
-    const pdf = await bookingPdf(booking)
-
-    return new NextResponse(pdf, {
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="invoice-${reference}.pdf"`,
-      },
+    // Return booking details as JSON instead of PDF (PDF generation disabled)
+    return NextResponse.json({
+      reference: booking.booking.reference,
+      passenger: booking.passenger,
+      originName: booking.originName,
+      destinationName: booking.destinationName,
+      departureTime: booking.departureTime,
+      busName: booking.busName,
+      seats: booking.items.map(i => i.seatNumber),
+      totalFare: booking.booking.totalFare,
+      paymentStatus: booking.payment || booking.booking.paymentStatus,
+      message: 'PDF generation temporarily disabled. All booking details are preserved.',
     })
   } catch (error) {
     console.error('[api/receipt/[ref]]', error)
-    return NextResponse.json({ error: 'Failed to generate receipt' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to fetch receipt' }, { status: 500 })
   }
 }
