@@ -665,26 +665,6 @@ function BookPageContent() {
               </div>
             )}
 
-            {!paymentId ? (
-              <Button size="lg" className="w-full bg-green-600 hover:bg-green-700" onClick={initiatePayment} disabled={loading}>
-                {loading ? 'Initiating Payment...' : 'Pay with M-Pesa'}
-              </Button>
-            ) : (
-              <div className="space-y-4">
-                <StatusPill status="pending" label="Payment Initiated" />
-                <p className="text-sm text-gray-600">
-                  Check your phone for the M-Pesa STK Push prompt. Enter your PIN to complete the payment.
-                </p>
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => router.push(`/booking-confirmation?ref=${bookingReference}`)}
-                >
-                  Check Payment Status
-                </Button>
-              </div>
-            )}
-
             <div className="flex gap-3 pt-4">
               <Button
                 variant="outline"

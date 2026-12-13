@@ -1,6 +1,7 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { getBookingDetail } from '@/lib/queries'
+import { provisionalTicketPdf } from '@/lib/pdf'
 import { hasBookingAccess } from '@/lib/booking-access'
 
 export async function GET(
@@ -29,21 +30,16 @@ export async function GET(
       )
     }
 
-    // Return booking details as JSON instead of PDF (PDF generation disabled)
-    return NextResponse.json({
-      reference: booking.booking.reference,
-      passenger: booking.passenger,
-      originName: booking.originName,
-      destinationName: booking.destinationName,
-      departureTime: booking.departureTime,
-      busName: booking.busName,
-      seats: booking.items.map(i => i.seatNumber),
-      totalFare: booking.booking.totalFare,
-      paymentStatus: booking.booking.paymentStatus,
-      message: 'PDF generation temporarily disabled. All booking details are preserved.',
+    const pdf = await provisionalTicketPdf(booking)
+
+    return new NextResponse(pdf, {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="provisional-ticket-${reference}.pdf"`,
+      },
     })
   } catch (error) {
     console.error('[api/ticket/[ref]/provisional]', error)
-    return NextResponse.json({ error: 'Failed to fetch provisional ticket' }, { status: 500 })
+    return NextResponse.json({ error: 'Failed to generate provisional ticket' }, { status: 500 })
   }
 }
