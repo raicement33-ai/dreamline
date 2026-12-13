@@ -47,16 +47,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `Maximum ${MAX_PASSENGERS} passengers per booking` }, { status: 400 })
     }
 
-    // Validate seats
-    for (const seat of body.seats) {
-      if (!isValidSeat(seat)) {
-        return NextResponse.json({ error: `Invalid seat: ${seat}` }, { status: 400 })
-      }
-    }
-
     const schedule = await getSchedule(body.scheduleId)
     if (!schedule) {
       return NextResponse.json({ error: 'Schedule not found' }, { status: 404 })
+    }
+
+    // Validate seats against the actual bus seat count
+    for (const seat of body.seats) {
+      if (!isValidSeat(seat, schedule.seatCount)) {
+        return NextResponse.json({ error: `Invalid seat: ${seat}` }, { status: 400 })
+      }
     }
 
     // Validate travel date

@@ -154,9 +154,11 @@ export async function getSeatStates(scheduleId: string, date: string) {
   const seatRows = bus.seatLayout === '2-2' ? 11 : 8
   const seatsPerRow = bus.seatLayout === '2-2' ? 4 : 3
 
+  // Generate numeric seat IDs to match frontend
+  let seatNum = 1
   for (let row = 1; row <= seatRows; row++) {
     for (let col = 1; col <= seatsPerRow; col++) {
-      const seat = `${row}${String.fromCharCode(64 + col)}`
+      const seat = String(seatNum++)
       states[seat] = 'available'
     }
   }
