@@ -98,6 +98,7 @@ export async function searchSchedules(opts: {
       fare: bus.seatClass === 'vip' ? route.fareVip : route.fareStandard,
       seatsLeft: bus.seatCount, // Simplified - all seats available
     })
+    console.log('[searchSchedules] Added result with scheduleId:', schedule.id, 'type:', typeof schedule.id)
   }
 
   console.log('[searchSchedules] results length:', results.length)
