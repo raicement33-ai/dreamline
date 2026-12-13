@@ -209,7 +209,9 @@ function BookPageContent() {
 
       if (!res.ok) {
         const err = await res.json()
-        throw new Error(err.error || 'Booking failed')
+        const errorMsg = err.error || 'Booking failed'
+        const details = err.details ? ` (${err.details})` : ''
+        throw new Error(errorMsg + details)
       }
 
       const data = await res.json()

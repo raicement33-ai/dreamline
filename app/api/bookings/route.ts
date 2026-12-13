@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
 
     // Validate required fields
     if (!body.scheduleId || !body.travelDate || !body.seatClass || !body.seats.length || !body.passengers.length) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+      return NextResponse.json({ error: 'Missing required fields', details: { hasScheduleId: !!body.scheduleId, hasTravelDate: !!body.travelDate, hasSeatClass: !!body.seatClass, seatsCount: body.seats.length, passengersCount: body.passengers.length } }, { status: 400 })
     }
 
     if (body.seats.length !== body.passengers.length) {
@@ -49,13 +49,13 @@ export async function POST(request: NextRequest) {
 
     const schedule = await getSchedule(body.scheduleId)
     if (!schedule) {
-      return NextResponse.json({ error: 'Schedule not found' }, { status: 404 })
+      return NextResponse.json({ error: 'Schedule not found', details: { scheduleId: body.scheduleId } }, { status: 404 })
     }
 
     // Validate seats against the actual bus seat count
     for (const seat of body.seats) {
       if (!isValidSeat(seat, schedule.seatCount)) {
-        return NextResponse.json({ error: `Invalid seat: ${seat}` }, { status: 400 })
+        return NextResponse.json({ error: `Invalid seat: ${seat}`, details: { seat, seatCount: schedule.seatCount } }, { status: 400 })
       }
     }
 
@@ -209,7 +209,8 @@ export async function POST(request: NextRequest) {
       expiresAt: booking.expiresAt,
     })
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to create booking' }, { status: 500 })
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    return NextResponse.json({ error: 'Failed to create booking', details: errorMessage }, { status: 500 })
   }
 }
 
