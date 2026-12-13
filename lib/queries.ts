@@ -39,32 +39,19 @@ export async function searchSchedules(opts: {
   date: string
   seatClass?: 'standard' | 'vip' | 'any'
 }) {
-  console.log('[searchSchedules] opts:', opts)
   const fromTown = towns.find(t => t.id === opts.fromId)
   const toTown = towns.find(t => t.id === opts.toId)
-  console.log('[searchSchedules] fromTown:', fromTown?.name, 'toTown:', toTown?.name)
-  if (!fromTown || !toTown) {
-    console.log('[searchSchedules] Towns not found')
-    return []
-  }
+  if (!fromTown || !toTown) return []
 
   const route = routes.find(r => r.originName === fromTown.name && r.destinationName === toTown.name)
-  console.log('[searchSchedules] route:', route?.id)
-  if (!route) {
-    console.log('[searchSchedules] Route not found for:', fromTown.name, 'to', toTown.name)
-    return []
-  }
+  if (!route) return []
 
   const scheduleList = schedules.filter(s => s.routeId === route.id)
-  console.log('[searchSchedules] scheduleList length:', scheduleList.length)
 
   const results = []
   for (const schedule of scheduleList) {
     const bus = buses.find(b => b.id === schedule.busId)
-    if (!bus) {
-      console.log('[searchSchedules] Bus not found:', schedule.busId)
-      continue
-    }
+    if (!bus) continue
 
     if (opts.seatClass && opts.seatClass !== 'any' && bus.seatClass !== opts.seatClass) continue
 
@@ -96,52 +83,28 @@ export async function searchSchedules(opts: {
       seatCount: bus.seatCount,
       amenities: bus.amenities,
       fare: bus.seatClass === 'vip' ? route.fareVip : route.fareStandard,
-      seatsLeft: bus.seatCount, // Simplified - all seats available
+      seatsLeft: bus.seatCount,
     })
-    console.log('[searchSchedules] Added result with scheduleId:', schedule.id, 'type:', typeof schedule.id)
   }
 
-  console.log('[searchSchedules] results length:', results.length)
   return results.sort((a, b) => a.departureTime.localeCompare(b.departureTime))
 }
 
 export type SearchResult = Awaited<ReturnType<typeof searchSchedules>>[number]
 
 export async function getSchedule(scheduleId: string) {
-  console.log('[getSchedule] Looking up scheduleId:', scheduleId, 'type:', typeof scheduleId)
-  console.log('[getSchedule] Total schedules available:', schedules.length)
-  console.log('[getSchedule] First 5 schedule IDs:', schedules.slice(0, 5).map(s => s.id))
-
   const schedule = schedules.find(s => s.id === scheduleId)
-  if (!schedule) {
-    console.log('[getSchedule] Schedule not found. Looking for:', scheduleId)
-    console.log('[getSchedule] All available schedule IDs:', schedules.map(s => s.id))
-    return null
-  }
-
-  console.log('[getSchedule] Schedule found:', schedule.id)
-  console.log('[getSchedule] Route ID:', schedule.routeId, 'Bus ID:', schedule.busId)
+  if (!schedule) return null
 
   const route = routes.find(r => r.id === schedule.routeId)
-  if (!route) {
-    console.log('[getSchedule] Route not found:', schedule.routeId)
-    console.log('[getSchedule] Available route IDs:', routes.map(r => r.id).slice(0, 10))
-    return null
-  }
+  if (!route) return null
 
   const bus = buses.find(b => b.id === schedule.busId)
-  if (!bus) {
-    console.log('[getSchedule] Bus not found:', schedule.busId)
-    console.log('[getSchedule] Available bus IDs:', buses.map(b => b.id))
-    return null
-  }
+  if (!bus) return null
 
   const fromTown = towns.find(t => t.name === route.originName)
   const toTown = towns.find(t => t.name === route.destinationName)
-  if (!fromTown || !toTown) {
-    console.log('[getSchedule] Town not found:', route.originName, route.destinationName)
-    return null
-  }
+  if (!fromTown || !toTown) return null
 
   return {
     scheduleId: schedule.id,

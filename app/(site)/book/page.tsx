@@ -123,19 +123,12 @@ function BookPageContent() {
   }
 
   const selectSchedule = async (schedule: SearchResult) => {
-    console.log('[selectSchedule] schedule.scheduleId:', schedule.scheduleId, 'type:', typeof schedule.scheduleId)
     setLoading(true)
     try {
       // Get full schedule details
       const res = await fetch(`/api/schedules/${schedule.scheduleId}`)
-      console.log('[selectSchedule] Response status:', res.status)
-      if (!res.ok) {
-        const errorText = await res.text()
-        console.log('[selectSchedule] Error response:', errorText)
-        throw new Error('Failed to load schedule')
-      }
+      if (!res.ok) throw new Error('Failed to load schedule')
       const detail: ScheduleDetail = await res.json()
-      console.log('[selectSchedule] Schedule detail loaded:', detail.scheduleId)
       setSelectedSchedule(detail)
 
       // Get seat states
@@ -146,7 +139,6 @@ function BookPageContent() {
 
       setStep('seats')
     } catch (err) {
-      console.error('[selectSchedule] Error:', err)
       toast.error('Failed to load schedule details')
     } finally {
       setLoading(false)
