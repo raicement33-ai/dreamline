@@ -22,7 +22,10 @@ type SearchResult = {
   arrivalTime: string | null
   scheduleVerified: boolean
   boardingPoints: string[]
+  dropoffPoints: string[]
+  scheduleActive: boolean
   routeId: string
+  routeActive: boolean
   corridor: string
   via: string[]
   durationMinutes: number | null
@@ -32,7 +35,9 @@ type SearchResult = {
   fareVerified: boolean
   originName: string
   destinationName: string
+  busId: string
   busName: string
+  busActive: boolean
   seatClass: string
   seatLayout: string
   seatCount: number
@@ -125,11 +130,8 @@ function BookPageContent() {
   const selectSchedule = async (schedule: SearchResult) => {
     setLoading(true)
     try {
-      // Get full schedule details
-      const res = await fetch(`/api/schedules/${schedule.scheduleId}`)
-      if (!res.ok) throw new Error('Failed to load schedule')
-      const detail: ScheduleDetail = await res.json()
-      setSelectedSchedule(detail)
+      // Use schedule details directly from search result (no extra API call needed)
+      setSelectedSchedule(schedule as ScheduleDetail)
 
       // Get seat states
       const seatsRes = await fetch(`/api/schedules/${schedule.scheduleId}/seats?date=${searchDefaults.date}`)
