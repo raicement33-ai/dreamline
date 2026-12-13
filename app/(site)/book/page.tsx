@@ -643,6 +643,30 @@ function BookPageContent() {
               </p>
             </div>
 
+            {selectedSchedule && (
+              <div className="rounded-lg bg-gray-50 border border-gray-200 p-4 space-y-2">
+                <h3 className="text-sm font-semibold text-gray-900">Booking Details</h3>
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div className="text-gray-600">Route:</div>
+                  <div className="font-medium">{selectedSchedule.originName} to {selectedSchedule.destinationName}</div>
+                  <div className="text-gray-600">Travel Date:</div>
+                  <div className="font-medium">{searchDefaults.date}</div>
+                  <div className="text-gray-600">Departure:</div>
+                  <div className="font-medium">{selectedSchedule.departureTime}</div>
+                  <div className="text-gray-600">Bus:</div>
+                  <div className="font-medium">{selectedSchedule.busName}</div>
+                  <div className="text-gray-600">Class:</div>
+                  <div className="font-medium capitalize">{selectedSchedule.seatClass}</div>
+                  <div className="text-gray-600">Seats:</div>
+                  <div className="font-medium">{selectedSeats.join(', ')}</div>
+                  <div className="text-gray-600">Passenger:</div>
+                  <div className="font-medium">{passengers[0]?.name || 'N/A'}</div>
+                  <div className="text-gray-600">Phone:</div>
+                  <div className="font-medium">{passengers[0]?.phone || 'N/A'}</div>
+                </div>
+              </div>
+            )}
+
             {emailStatus === 'sent' && (
               <div className="rounded-lg bg-green-50 border border-green-200 p-4">
                 <p className="text-sm text-gray-900 font-semibold">Email Status: Sent</p>
