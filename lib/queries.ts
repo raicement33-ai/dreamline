@@ -59,6 +59,7 @@ export async function searchSchedules(opts: {
     const nowMin = nowMinutesInNairobi()
     const departureMin = timeToMinutes(schedule.departureTime)
 
+    // Only filter out departures that have already passed (plus 30 min buffer)
     if (isToday && departureMin <= nowMin + 30) continue
 
     results.push({
