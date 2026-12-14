@@ -179,7 +179,7 @@ export async function POST(request: NextRequest) {
           ['Total amount', formatKES(booking.totalFare)],
           ['Boarding point', body.boardingPoint],
           ['Drop-off point', body.dropoffPoint],
-          ['Payment status', booking.paymentStatus.toUpperCase()],
+          ['Payment status', (booking.paymentStatus || 'pending').toUpperCase()],
         ]
         const html = emailLayout('New booking received', rows, paymentWarningHtml())
         const emailResult = await sendEmail({

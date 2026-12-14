@@ -34,17 +34,17 @@ function rows(page: PDFPage, bold: PDFFont, font: PDFFont, startY: number, data:
 
 function baseRows(d: BookingDetail): [string, string][] {
   return [
-    ['Booking reference', d.booking.reference],
-    ['Passenger', d.passenger.fullName],
-    ['Phone', d.passenger.phone],
-    ['Email', d.passenger.email],
-    ['Route', `${d.originName} to ${d.destinationName}`],
+    ['Booking reference', d.booking.reference || 'N/A'],
+    ['Passenger', d.passenger?.fullName || 'N/A'],
+    ['Phone', d.passenger?.phone || 'N/A'],
+    ['Email', d.passenger?.email || 'N/A'],
+    ['Route', `${d.originName || 'Unknown'} to ${d.destinationName || 'Unknown'}`],
     ['Travel date', formatDate(d.booking.travelDate)],
     ['Departure', `${formatTime(d.departureTime)}${d.scheduleVerified ? '' : ' (awaiting confirmation)'}`],
-    ['Boarding point', d.booking.boardingPoint],
-    ['Drop-off point', d.booking.dropoffPoint],
+    ['Boarding point', d.booking.boardingPoint || 'N/A'],
+    ['Drop-off point', d.booking.dropoffPoint || 'N/A'],
     ['Class', d.booking.seatClass === 'vip' ? 'VIP' : 'Standard'],
-    ['Bus', `${d.busName} (${d.busCode})`],
+    ['Bus', `${d.busName || 'Unknown'} (${d.busCode || 'N/A'})`],
   ]
 }
 
@@ -108,9 +108,16 @@ export async function bookingPdf(d: BookingDetail) {
         font: bold,
         color: RED,
       })
-      page.drawText('This invoice will become valid for travel after successful payment confirmation.', {
+      page.drawText('THIS DOCUMENT IS PROVISIONAL AND NOT VALID FOR TRAVEL UNTIL PAYMENT HAS', {
         x: 40,
         y: 90,
+        size: 9,
+        font,
+        color: RED,
+      })
+      page.drawText('BEEN SUCCESSFULLY RECEIVED AND VERIFIED BY DREAMLINE EXPRESS.', {
+        x: 40,
+        y: 78,
         size: 9,
         font,
         color: RED,
@@ -172,7 +179,7 @@ export async function provisionalTicketPdf(d: BookingDetail) {
     ['Passenger count', String(d.booking.passengerCount)],
     ['Fare per passenger', formatKES(d.booking.farePerPassenger)],
     ['Total amount', formatKES(d.booking.totalFare)],
-    ['Payment status', d.booking.paymentStatus.toUpperCase()],
+    ['Payment status', (d.booking.paymentStatus || 'pending').toUpperCase()],
   ]
 
   y = rows(page, bold, font, y, data)
@@ -189,7 +196,7 @@ export async function provisionalTicketPdf(d: BookingDetail) {
     color: RED,
   })
   y -= 20
-  page.drawText('This document is a provisional booking confirmation only. It is NOT valid for travel', {
+  page.drawText('THIS DOCUMENT IS PROVISIONAL AND NOT VALID FOR TRAVEL UNTIL PAYMENT HAS', {
     x: 40,
     y,
     size: 9,
@@ -197,15 +204,7 @@ export async function provisionalTicketPdf(d: BookingDetail) {
     color: RED,
   })
   y -= 12
-  page.drawText('until payment has been successfully completed and verified by Dreamline Express.', {
-    x: 40,
-    y,
-    size: 9,
-    font,
-    color: RED,
-  })
-  y -= 12
-  page.drawText('Upon confirmation of payment, your ticket will be marked PAID and VALID FOR TRAVEL.', {
+  page.drawText('BEEN SUCCESSFULLY RECEIVED AND VERIFIED BY DREAMLINE EXPRESS.', {
     x: 40,
     y,
     size: 9,

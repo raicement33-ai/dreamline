@@ -9,7 +9,7 @@ export async function GET(
   { params }: { params: { ref: string } }
 ) {
   try {
-    const reference = params.ref.toUpperCase()
+    const reference = (params.ref || '').toUpperCase()
     console.log('[api/receipt/[ref]] Request for reference:', reference)
 
     const booking = await getBookingDetail(reference)
