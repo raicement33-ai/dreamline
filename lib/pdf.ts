@@ -50,157 +50,103 @@ function baseRows(d: BookingDetail): [string, string][] {
 
 /** Receipt when paid, otherwise a clearly marked unpaid booking summary. */
 export async function bookingPdf(d: BookingDetail) {
-  const pdf = await PDFDocument.create()
-  const page = pdf.addPage([595, 842])
-  const font = await pdf.embedFont(StandardFonts.Helvetica)
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
-  const paid = d.booking.status === 'paid' && d.receipt
-  header(page, bold, font, paid ? 'Payment receipt' : 'Booking Invoice')
+  try {
+    const pdf = await PDFDocument.create()
+    const page = pdf.addPage([595, 842])
+    const font = await pdf.embedFont(StandardFonts.Helvetica)
+    const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+    const paid = d.booking.status === 'paid' && d.receipt
+    header(page, bold, font, paid ? 'Payment receipt' : 'Booking Invoice')
 
-  let y = 700
-  // Invoice number - generate from booking reference and date
-  const invoiceNumber = `INV-${d.booking.reference}-${new Date().getFullYear()}`
-  
-  const data = baseRows(d)
-  data.unshift(['Invoice number', invoiceNumber])
-  data.push(['Booking date', formatDateTime(d.booking.createdAt)])
-  data.push(['Passenger count', String(d.booking.passengerCount)])
-  data.push(['Fare per passenger', formatKES(d.booking.farePerPassenger)])
+    let y = 700
+    // Invoice number - generate from booking reference and date
+    const invoiceNumber = `INV-${d.booking.reference}-${new Date().getFullYear()}`
+    
+    const data = baseRows(d)
+    data.unshift(['Invoice number', invoiceNumber])
+    data.push(['Booking date', formatDateTime(d.booking.createdAt)])
+    data.push(['Passenger count', String(d.booking.passengerCount)])
+    data.push(['Fare per passenger', formatKES(d.booking.farePerPassenger)])
 
-  if (paid) {
-    data.push(['Receipt number', d.receipt!.receiptNumber])
-    data.push(['M-Pesa receipt', d.paidPayment?.mpesaReceipt ?? 'Verified with Safaricom'])
-    data.push(['Paid on', formatDateTime(d.paidPayment?.verifiedAt ?? d.receipt!.issuedAt)])
-  }
+    if (paid) {
+      data.push(['Receipt number', d.receipt!.receiptNumber])
+      data.push(['M-Pesa receipt', d.paidPayment?.mpesaReceipt ?? 'Verified with Safaricom'])
+      data.push(['Paid on', formatDateTime(d.paidPayment?.verifiedAt ?? d.receipt!.issuedAt)])
+    }
 
-  page.drawText(paid ? 'PAID' : `PENDING PAYMENT - NOT VALID FOR TRAVEL`, {
-    x: 40,
-    y,
-    size: 16,
-    font: bold,
-    color: paid ? NAVY : RED,
-  })
-  y -= 32
-  y = rows(page, bold, font, y, data)
-  y -= 10
-  page.drawLine({ start: { x: 40, y }, end: { x: 555, y }, thickness: 1, color: rgb(0.88, 0.9, 0.93) })
-  y -= 24
-  page.drawText('Seat', { x: 40, y, size: 10, font: bold, color: MUTED })
-  page.drawText('Passenger', { x: 110, y, size: 10, font: bold, color: MUTED })
-  page.drawText('Fare', { x: 470, y, size: 10, font: bold, color: MUTED })
-  y -= 20
-  for (const item of d.items) {
-    page.drawText(item.seatNumber, { x: 40, y, size: 11, font, color: INK })
-    page.drawText(item.passengerName, { x: 110, y, size: 11, font, color: INK, maxWidth: 340 })
-    page.drawText(formatKES(item.fare), { x: 470, y, size: 11, font, color: INK })
-    y -= 18
-  }
-  y -= 10
-  page.drawText(paid ? 'Total paid' : 'Total due', { x: 360, y, size: 12, font: bold, color: INK })
-  page.drawText(formatKES(d.booking.totalFare), { x: 470, y, size: 12, font: bold, color: INK })
-
-  if (!paid) {
-    page.drawText('PENDING PAYMENT — NOT VALID FOR TRAVEL', {
+    page.drawText(paid ? 'PAID' : `PENDING PAYMENT - NOT VALID FOR TRAVEL`, {
       x: 40,
-      y: 110,
-      size: 12,
+      y,
+      size: 16,
       font: bold,
-      color: RED,
+      color: paid ? NAVY : RED,
     })
-    page.drawText('This invoice will become valid for travel after successful payment confirmation.', {
+    y -= 32
+    y = rows(page, bold, font, y, data)
+    y -= 10
+    page.drawLine({ start: { x: 40, y }, end: { x: 555, y }, thickness: 1, color: rgb(0.88, 0.9, 0.93) })
+    y -= 24
+    page.drawText('Seat', { x: 40, y, size: 10, font: bold, color: MUTED })
+    page.drawText('Passenger', { x: 110, y, size: 10, font: bold, color: MUTED })
+    page.drawText('Fare', { x: 470, y, size: 10, font: bold, color: MUTED })
+    y -= 20
+    for (const item of d.items) {
+      page.drawText(item.seatNumber, { x: 40, y, size: 11, font, color: INK })
+      page.drawText(item.passengerName, { x: 110, y, size: 11, font, color: INK, maxWidth: 340 })
+      page.drawText(formatKES(item.fare), { x: 470, y, size: 11, font, color: INK })
+      y -= 18
+    }
+    y -= 10
+    page.drawText(paid ? 'Total paid' : 'Total due', { x: 360, y, size: 12, font: bold, color: INK })
+    page.drawText(formatKES(d.booking.totalFare), { x: 470, y, size: 12, font: bold, color: INK })
+
+    if (!paid) {
+      page.drawText('PENDING PAYMENT — NOT VALID FOR TRAVEL', {
+        x: 40,
+        y: 110,
+        size: 12,
+        font: bold,
+        color: RED,
+      })
+      page.drawText('This invoice will become valid for travel after successful payment confirmation.', {
+        x: 40,
+        y: 90,
+        size: 9,
+        font,
+        color: RED,
+      })
+    }
+    
+    // Add support phone
+    page.drawText(`Customer Support: ${SUPPORT_PHONE_FORMATTED}`, {
       x: 40,
-      y: 90,
+      y: 55,
       size: 9,
-      font,
-      color: RED,
+      font: bold,
+      color: NAVY,
     })
+    
+    page.drawText(`Generated ${formatDateTime(new Date())} EAT`, { x: 40, y: 40, size: 9, font, color: MUTED })
+    return Buffer.from(await pdf.save())
+  } catch (error) {
+    console.error('[bookingPdf] Error generating PDF:', error)
+    throw new Error(`PDF generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
   }
-  
-  // Add support phone
-  page.drawText(`Customer Support: ${SUPPORT_PHONE_FORMATTED}`, {
-    x: 40,
-    y: 55,
-    size: 9,
-    font: bold,
-    color: NAVY,
-  })
-  
-  page.drawText(`Generated ${formatDateTime(new Date())} EAT`, { x: 40, y: 40, size: 9, font, color: MUTED })
-  return Buffer.from(await pdf.save())
-}
-
-export async function ticketPdf(d: BookingDetail) {
-  if (d.booking.status !== 'paid' || !d.ticket) throw new Error('Ticket is only available for paid bookings')
-  const pdf = await PDFDocument.create()
-  const page = pdf.addPage([595, 842])
-  const font = await pdf.embedFont(StandardFonts.Helvetica)
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
-  header(page, bold, font, 'E-ticket. Present this QR code when boarding.')
-
-  const verifyUrl = `${siteUrl()}/verify?code=${d.ticket.verificationCode}`
-  const qrPng = await QRCode.toBuffer(verifyUrl, { margin: 1, width: 360, errorCorrectionLevel: 'M' })
-  const qr = await pdf.embedPng(qrPng)
-  page.drawImage(qr, { x: 395, y: 560, width: 160, height: 160 })
-  page.drawText('Scan to verify', { x: 435, y: 545, size: 9, font, color: MUTED })
-
-  page.drawText(`${d.originName}  to  ${d.destinationName}`, { x: 40, y: 700, size: 20, font: bold, color: INK, maxWidth: 340 })
-  page.drawText(`${formatDate(d.booking.travelDate)}  |  ${formatTime(d.departureTime)}`, {
-    x: 40,
-    y: 674,
-    size: 13,
-    font,
-    color: NAVY,
-  })
-  page.drawText(`Seats: ${d.items.filter((i) => i.active).map((i) => i.seatNumber).join(', ')}`, {
-    x: 40,
-    y: 648,
-    size: 14,
-    font: bold,
-    color: INK,
-  })
-  let y = rows(page, bold, font, 610, [
-    ['Ticket number', d.ticket.ticketNumber],
-    ['Verification code', d.ticket.verificationCode],
-    ...baseRows(d),
-    ['Amount paid', formatKES(d.booking.totalFare)],
-  ])
-  y -= 10
-  page.drawText('Passengers', { x: 40, y, size: 10, font: bold, color: MUTED })
-  y -= 18
-  for (const item of d.items.filter((i) => i.active)) {
-    page.drawText(`Seat ${item.seatNumber}: ${item.passengerName}`, { x: 40, y, size: 11, font, color: INK })
-    y -= 16
-  }
-  page.drawText('Please arrive at the boarding point at least 30 minutes before departure.', {
-    x: 40,
-    y: 95,
-    size: 10,
-    font,
-    color: MUTED,
-  })
-  page.drawText(`Customer Support: ${SUPPORT_PHONE_FORMATTED}`, {
-    x: 40,
-    y: 75,
-    size: 9,
-    font: bold,
-    color: NAVY,
-  })
-  page.drawText(`Issued ${formatDateTime(d.ticket.issuedAt)} EAT`, { x: 40, y: 50, size: 9, font, color: MUTED })
-  return Buffer.from(await pdf.save())
 }
 
 /** Provisional ticket for unpaid bookings */
 export async function provisionalTicketPdf(d: BookingDetail) {
-  const pdf = await PDFDocument.create()
-  const page = pdf.addPage([595, 842])
-  const font = await pdf.embedFont(StandardFonts.Helvetica)
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
-  header(page, bold, font, 'Provisional Ticket - NOT VALID FOR TRAVEL')
+  try {
+    const pdf = await PDFDocument.create()
+    const page = pdf.addPage([595, 842])
+    const font = await pdf.embedFont(StandardFonts.Helvetica)
+    const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+    header(page, bold, font, 'Provisional Ticket - NOT VALID FOR TRAVEL')
 
-  // Generate provisional ticket number
-  const provisionalTicketNumber = `PROV-${d.booking.reference}`
-  
-  let y = 700
+    // Generate provisional ticket number
+    const provisionalTicketNumber = `PROV-${d.booking.reference}`
+    
+    let y = 700
   page.drawText('PROVISIONAL TICKET', {
     x: 40,
     y,
@@ -234,24 +180,55 @@ export async function provisionalTicketPdf(d: BookingDetail) {
   page.drawLine({ start: { x: 40, y }, end: { x: 555, y }, thickness: 1, color: rgb(0.88, 0.9, 0.93) })
   y -= 24
 
-  // Warning message
-  page.drawText('IMPORTANT: Your booking has been received and your provisional ticket has', {
+  // Warning message - exact wording from requirements
+  page.drawText('PAYMENT REQUIRED — NOT VALID FOR TRAVEL', {
+    x: 40,
+    y,
+    size: 12,
+    font: bold,
+    color: RED,
+  })
+  y -= 20
+  page.drawText('This document is a provisional booking confirmation only. It is NOT valid for travel', {
+    x: 40,
+    y,
+    size: 9,
+    font,
+    color: RED,
+  })
+  y -= 12
+  page.drawText('until payment has been successfully completed and verified by Dreamline Express.', {
+    x: 40,
+    y,
+    size: 9,
+    font,
+    color: RED,
+  })
+  y -= 12
+  page.drawText('Upon confirmation of payment, your ticket will be marked PAID and VALID FOR TRAVEL.', {
+    x: 40,
+    y,
+    size: 9,
+    font,
+    color: RED,
+  })
+  y -= 20
+  page.drawText('Booking Reference:', {
     x: 40,
     y,
     size: 10,
     font: bold,
-    color: RED,
+    color: INK,
   })
-  y -= 14
-  page.drawText('been generated. This ticket is NOT valid for travel until payment has been', {
+  page.drawText(d.booking.reference, {
     x: 40,
-    y,
-    size: 10,
+    y: y - 12,
+    size: 11,
     font: bold,
-    color: RED,
+    color: NAVY,
   })
-  y -= 14
-  page.drawText('completed and confirmed.', {
+  y -= 32
+  page.drawText('Payment Status: PENDING PAYMENT', {
     x: 40,
     y,
     size: 10,
@@ -267,20 +244,19 @@ export async function provisionalTicketPdf(d: BookingDetail) {
     color: MUTED,
   })
   y -= 12
-  page.drawText('After successful payment, you will receive your official travel ticket', {
+  page.drawText('For assistance, call', {
     x: 40,
     y,
     size: 9,
     font,
     color: MUTED,
   })
-  y -= 12
-  page.drawText('by email and can download it from this website.', {
+  page.drawText(SUPPORT_PHONE_FORMATTED, {
     x: 40,
-    y,
+    y: y - 12,
     size: 9,
-    font,
-    color: MUTED,
+    font: bold,
+    color: NAVY,
   })
   y -= 20
   page.drawText(`Customer Support: ${SUPPORT_PHONE_FORMATTED}`, {
@@ -293,4 +269,85 @@ export async function provisionalTicketPdf(d: BookingDetail) {
 
   page.drawText(`Generated ${formatDateTime(new Date())} EAT`, { x: 40, y: 40, size: 9, font, color: MUTED })
   return Buffer.from(await pdf.save())
+  } catch (error) {
+    console.error('[provisionalTicketPdf] Error generating provisional ticket PDF:', error)
+    throw new Error(`Provisional ticket PDF generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+  }
+}
+
+export async function ticketPdf(d: BookingDetail) {
+  try {
+    if (d.booking.status !== 'paid' || !d.ticket) throw new Error('Ticket is only available for paid bookings')
+    const pdf = await PDFDocument.create()
+    const page = pdf.addPage([595, 842])
+    const font = await pdf.embedFont(StandardFonts.Helvetica)
+    const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+    header(page, bold, font, 'E-ticket. Present this QR code when boarding.')
+
+    const verifyUrl = `${siteUrl()}/verify?code=${d.ticket.verificationCode}`
+    const qrPng = await QRCode.toBuffer(verifyUrl, { margin: 1, width: 360, errorCorrectionLevel: 'M' })
+    const qr = await pdf.embedPng(qrPng)
+    page.drawImage(qr, { x: 395, y: 560, width: 160, height: 160 })
+    page.drawText('Scan to verify', { x: 435, y: 545, size: 9, font, color: MUTED })
+
+    page.drawText(`${d.originName}  to  ${d.destinationName}`, { x: 40, y: 700, size: 20, font: bold, color: INK, maxWidth: 340 })
+    page.drawText(`${formatDate(d.booking.travelDate)}  |  ${formatTime(d.departureTime)}`, {
+      x: 40,
+      y: 674,
+      size: 13,
+      font,
+      color: NAVY,
+    })
+    page.drawText(`Seats: ${d.items.filter((i) => i.active).map((i) => i.seatNumber).join(', ')}`, {
+      x: 40,
+      y: 648,
+      size: 14,
+      font: bold,
+      color: INK,
+    })
+    let y = rows(page, bold, font, 610, [
+      ['Ticket number', d.ticket.ticketNumber],
+      ['Verification code', d.ticket.verificationCode],
+      ...baseRows(d),
+    ])
+    y -= 10
+    page.drawLine({ start: { x: 40, y }, end: { x: 555, y }, thickness: 1, color: rgb(0.88, 0.9, 0.93) })
+    y -= 24
+
+    page.drawText('PAID — VALID FOR TRAVEL', {
+      x: 40,
+      y,
+      size: 16,
+      font: bold,
+      color: NAVY,
+    })
+    y -= 32
+    page.drawText('This ticket has been verified and is valid for travel.', {
+      x: 40,
+      y,
+      size: 10,
+      font,
+      color: NAVY,
+    })
+    y -= 20
+    page.drawText(`Customer Support: ${SUPPORT_PHONE_FORMATTED}`, {
+      x: 40,
+      y: 95,
+      size: 10,
+      font,
+      color: MUTED,
+    })
+    page.drawText(`Customer Support: ${SUPPORT_PHONE_FORMATTED}`, {
+      x: 40,
+      y: 75,
+      size: 9,
+      font: bold,
+      color: NAVY,
+    })
+    page.drawText(`Issued ${formatDateTime(d.ticket.issuedAt)} EAT`, { x: 40, y: 50, size: 9, font, color: MUTED })
+    return Buffer.from(await pdf.save())
+  } catch (error) {
+    console.error('[ticketPdf] Error generating ticket PDF:', error)
+    throw new Error(`Ticket PDF generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+  }
 }

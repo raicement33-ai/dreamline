@@ -10,27 +10,33 @@ export async function GET(
 ) {
   try {
     const reference = params.ref.toUpperCase()
+    console.log('[api/ticket/[ref]] Request for reference:', reference)
 
     // Check access
     const hasAccess = await hasBookingAccess(reference)
     if (!hasAccess) {
+      console.log('[api/ticket/[ref]] Access denied for reference:', reference)
       return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }
 
     const booking = await getBookingDetail(reference)
     if (!booking) {
+      console.log('[api/ticket/[ref]] Booking not found for reference:', reference)
       return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
     }
 
     // Ticket only available for paid bookings
     if (booking.booking.status !== 'paid' || !booking.ticket) {
+      console.log('[api/ticket/[ref]] Booking not paid, status:', booking.booking.status)
       return NextResponse.json(
         { error: 'This booking is not paid. Download the provisional ticket instead.' },
         { status: 403 }
       )
     }
 
+    console.log('[api/ticket/[ref]] Generating ticket PDF for booking:', booking.booking.reference)
     const pdf = await ticketPdf(booking)
+    console.log('[api/ticket/[ref]] Ticket PDF generated successfully, size:', pdf.length, 'bytes')
 
     return new NextResponse(pdf, {
       headers: {
@@ -39,7 +45,8 @@ export async function GET(
       },
     })
   } catch (error) {
-    console.error('[api/ticket/[ref]]', error)
-    return NextResponse.json({ error: 'Failed to generate ticket' }, { status: 500 })
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    console.error('[api/ticket/[ref]] Error:', errorMessage, error)
+    return NextResponse.json({ error: 'Failed to generate ticket', details: errorMessage }, { status: 500 })
   }
 }
