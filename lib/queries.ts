@@ -5,6 +5,8 @@ import { buses } from './data/buses'
 import type { SeatState } from '@/lib/seats'
 import { nowMinutesInNairobi, timeToMinutes, todayInNairobi } from '@/lib/format'
 import { bookingStore, bookingItemsStore } from './booking-store'
+import { getBookingByReference } from './db/booking-operations'
+import { isDbConnected } from './db'
 
 export async function listTowns() {
   return towns
@@ -155,6 +157,83 @@ export async function getSeatStates(scheduleId: string, date: string) {
 export async function getBookingDetail(reference: string) {
   const ref = reference.toUpperCase()
   console.log('[getBookingDetail] Looking up booking with reference:', ref)
+
+  // Try database first if connected
+  if (isDbConnected()) {
+    console.log('[getBookingDetail] Checking database for booking')
+    try {
+      const dbBooking = await getBookingByReference(ref)
+      if (dbBooking) {
+        console.log('[getBookingDetail] Booking found in database:', dbBooking.reference)
+        
+        const route = routes.find(r => r.id === String(dbBooking.routeId))
+        const schedule = schedules.find(s => s.id === String(dbBooking.scheduleId))
+        const bus = buses.find(b => b.id === String(dbBooking.busId || 0))
+
+        if (!route || !schedule || !bus) {
+          console.log('[getBookingDetail] Missing route/schedule/bus data')
+          return null
+        }
+
+        return {
+          booking: {
+            id: String(dbBooking.id),
+            reference: dbBooking.reference,
+            passengerId: String(dbBooking.passengerId),
+            scheduleId: String(dbBooking.scheduleId),
+            routeId: String(dbBooking.routeId),
+            busId: String(dbBooking.busId || 0),
+            travelDate: dbBooking.travelDate,
+            seatClass: dbBooking.seatClass,
+            boardingPoint: dbBooking.boardingPoint,
+            dropoffPoint: dbBooking.dropoffPoint,
+            passengerCount: dbBooking.passengerCount,
+            farePerPassenger: dbBooking.farePerPassenger,
+            totalFare: dbBooking.totalFare,
+            status: dbBooking.status,
+            paymentStatus: dbBooking.paymentStatus,
+            expiresAt: dbBooking.expiresAt,
+            createdAt: dbBooking.createdAt,
+            updatedAt: dbBooking.updatedAt,
+          },
+          passenger: {
+            id: String(dbBooking.passenger.id),
+            fullName: dbBooking.passenger.fullName,
+            phone: dbBooking.passenger.phone,
+            email: dbBooking.passenger.email,
+          },
+          originName: route.originName,
+          destinationName: route.destinationName,
+          corridor: route.corridor,
+          fareVerified: route.fareVerified,
+          departureTime: schedule.departureTime,
+          arrivalTime: schedule.arrivalTime,
+          scheduleVerified: schedule.scheduleVerified,
+          busName: bus.name,
+          busCode: bus.fleetCode || bus.name.split(' ')[0],
+          items: dbBooking.items.map(item => ({
+            id: String(item.id),
+            bookingId: String(item.bookingId),
+            scheduleId: String(item.scheduleId),
+            travelDate: item.travelDate,
+            seatNumber: item.seatNumber,
+            passengerName: item.passengerName,
+            fare: item.fare,
+            active: item.active,
+          })),
+          payment: null,
+          paidPayment: null,
+          receipt: null,
+          ticket: null,
+        }
+      }
+    } catch (dbError) {
+      console.error('[getBookingDetail] Database error, falling back to in-memory:', dbError)
+    }
+  }
+
+  // Fall back to in-memory storage
+  console.log('[getBookingDetail] Checking in-memory storage')
   console.log('[getBookingDetail] Current bookingStore size:', bookingStore.size)
   console.log('[getBookingDetail] BookingStore keys:', Array.from(bookingStore.keys()))
   
@@ -163,7 +242,7 @@ export async function getBookingDetail(reference: string) {
     console.log('[getBookingDetail] Booking not found for reference:', ref)
     return null
   }
-  console.log('[getBookingDetail] Booking found:', booking.reference)
+  console.log('[getBookingDetail] Booking found in memory:', booking.reference)
 
   const route = routes.find(r => r.id === booking.routeId)
   const schedule = schedules.find(s => s.id === booking.scheduleId)

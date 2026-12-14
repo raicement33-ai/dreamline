@@ -2,8 +2,10 @@ import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSchedule } from '@/lib/queries'
 import { bookingStore, bookingItemsStore } from '@/lib/booking-store'
+import { createBooking, createBookingItems, getBookingByReference } from '@/lib/db/booking-operations'
+import { isDbConnected } from '@/lib/db'
 import { isValidSeat } from '@/lib/seats'
-import { randomCode, grantBookingAccess } from '@/lib/booking-access'
+import { randomCode, grantBookingAccess, hashToken } from '@/lib/booking-access'
 import { MAX_PASSENGERS, todayInNairobi, formatKES, MAX_ADVANCE_DAYS } from '@/lib/format'
 import { sendEmail, emailLayout, paymentWarningHtml } from '@/lib/email'
 import { bookingPdf } from '@/lib/pdf'
@@ -95,60 +97,114 @@ export async function POST(request: NextRequest) {
     const farePerPassenger = schedule.fare
     const totalFare = farePerPassenger * body.seats.length
 
-    // Create booking
-    const bookingId = `booking-${Date.now()}`
+    // Generate access token
+    const token = randomCode()
+    const tokenHash = hashToken(token)
+
     const expiresAt = new Date()
     expiresAt.setMinutes(expiresAt.getMinutes() + 30)
 
-    const booking = {
-      id: bookingId,
-      reference,
-      passengerId: `passenger-${Date.now()}`,
-      passenger: {
-        id: `passenger-${Date.now()}`,
-        fullName: body.passengers[0].name,
-        phone: body.passengers[0].phone,
-        email: body.passengers[0].email,
-      },
-      routeId: schedule.routeId,
-      scheduleId: schedule.scheduleId,
-      busId: schedule.busId,
-      travelDate: body.travelDate,
-      seatClass: body.seatClass,
-      boardingPoint: body.boardingPoint,
-      dropoffPoint: body.dropoffPoint,
-      passengerCount: body.seats.length,
-      farePerPassenger,
-      totalFare,
-      status: 'pending_payment',
-      paymentStatus: 'pending',
-      expiresAt,
-      createdAt: new Date(),
-      updatedAt: new Date(),
+    let bookingId: string | number
+    let dbBookingId: number | null = null
+
+    // Use database if connected, otherwise fall back to in-memory
+    if (isDbConnected()) {
+      console.log('[api/bookings] Using PostgreSQL database for booking')
+      try {
+        const { booking, passenger } = await createBooking({
+          reference,
+          accessTokenHash: tokenHash,
+          passenger: {
+            fullName: body.passengers[0].name,
+            phone: body.passengers[0].phone,
+            email: body.passengers[0].email,
+          },
+          scheduleId: parseInt(schedule.scheduleId),
+          routeId: parseInt(schedule.routeId),
+          travelDate: body.travelDate,
+          seatClass: body.seatClass,
+          boardingPoint: body.boardingPoint,
+          dropoffPoint: body.dropoffPoint,
+          passengerCount: body.seats.length,
+          farePerPassenger,
+          totalFare,
+          status: 'pending_payment',
+          paymentStatus: 'pending',
+          expiresAt,
+        })
+
+        dbBookingId = booking.id
+        bookingId = booking.id
+
+        // Create booking items
+        await createBookingItems(booking.id, body.seats.map((seat, i) => ({
+          scheduleId: parseInt(schedule.scheduleId),
+          travelDate: body.travelDate,
+          seatNumber: seat,
+          passengerName: body.passengers[i].name,
+          fare: farePerPassenger,
+        })))
+
+        console.log('[api/bookings] Booking saved to database with reference:', reference, 'id:', booking.id)
+      } catch (dbError) {
+        console.error('[api/bookings] Database error, falling back to in-memory:', dbError)
+        // Fall back to in-memory
+        bookingId = `booking-${Date.now()}`
+      }
+    } else {
+      console.log('[api/bookings] Database not connected, using in-memory storage')
+      bookingId = `booking-${Date.now()}`
     }
 
-    bookingStore.set(reference, booking)
-    console.log('[api/bookings] Booking stored with reference:', reference, 'bookingId:', bookingId)
+    // In-memory fallback (if database not connected or failed)
+    if (!dbBookingId) {
+      const booking = {
+        id: bookingId,
+        reference,
+        passengerId: `passenger-${Date.now()}`,
+        passenger: {
+          id: `passenger-${Date.now()}`,
+          fullName: body.passengers[0].name,
+          phone: body.passengers[0].phone,
+          email: body.passengers[0].email,
+        },
+        routeId: schedule.routeId,
+        scheduleId: schedule.scheduleId,
+        busId: schedule.busId,
+        travelDate: body.travelDate,
+        seatClass: body.seatClass,
+        boardingPoint: body.boardingPoint,
+        dropoffPoint: body.dropoffPoint,
+        passengerCount: body.seats.length,
+        farePerPassenger,
+        totalFare,
+        status: 'pending_payment',
+        paymentStatus: 'pending',
+        expiresAt,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }
 
-    // Create booking items
-    const items = body.seats.map((seat, i) => ({
-      id: `item-${Date.now()}-${i}`,
-      bookingId,
-      scheduleId: body.scheduleId,
-      travelDate: body.travelDate,
-      seatNumber: seat,
-      passengerName: body.passengers[i].name,
-      fare: farePerPassenger,
-      active: true,
-    }))
+      bookingStore.set(reference, booking)
+      console.log('[api/bookings] Booking stored in-memory with reference:', reference, 'bookingId:', bookingId)
 
-    bookingItemsStore.set(bookingId, items)
+      // Create booking items
+      const items = body.seats.map((seat, i) => ({
+        id: `item-${Date.now()}-${i}`,
+        bookingId,
+        scheduleId: body.scheduleId,
+        travelDate: body.travelDate,
+        seatNumber: seat,
+        passengerName: body.passengers[i].name,
+        fare: farePerPassenger,
+        active: true,
+      }))
+
+      bookingItemsStore.set(bookingId as string, items)
+    }
 
     // Grant access for document downloads via cookie
     await grantBookingAccess(reference)
-
-    // Generate access token for API calls
-    const token = randomCode()
 
     // Send booking notification email (PDF disabled to prevent size error)
     let emailStatus: 'sent' | 'failed' | 'not_configured' = 'not_configured'
@@ -159,8 +215,8 @@ export async function POST(request: NextRequest) {
       console.log('[api/bookings] Email config check:', { hasOwner: !!owner, owner, sender })
       if (owner) {
         const rows: [string, string][] = [
-          ['Booking reference', booking.reference],
-          ['Passenger', booking.passenger.fullName],
+          ['Booking reference', reference],
+          ['Passenger', body.passengers[0].name],
           ['Phone', booking.passenger.phone],
           ['Email', booking.passenger.email],
           ['Route', `${schedule.originName} to ${schedule.destinationName}`],
@@ -199,10 +255,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       reference,
-      bookingId,
+      bookingId: dbBookingId || bookingId,
       accessToken: token,
       totalFare,
-      expiresAt: booking.expiresAt,
+      expiresAt,
       emailStatus,
       emailError,
     })
