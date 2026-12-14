@@ -4,22 +4,7 @@ import { schedules } from './data/schedules'
 import { buses } from './data/buses'
 import type { SeatState } from '@/lib/seats'
 import { nowMinutesInNairobi, timeToMinutes, todayInNairobi } from '@/lib/format'
-
-// In-memory booking storage (shared with bookings route)
-const bookingStore = new Map<string, any>()
-const bookingItemsStore = new Map<string, any[]>()
-
-export function setBookingStore(store: Map<string, any>) {
-  for (const [key, value] of store.entries()) {
-    bookingStore.set(key, value)
-  }
-}
-
-export function setBookingItemsStore(store: Map<string, any[]>) {
-  for (const [key, value] of store.entries()) {
-    bookingItemsStore.set(key, value)
-  }
-}
+import { bookingStore, bookingItemsStore } from './booking-store'
 
 export async function listTowns() {
   return towns
@@ -168,8 +153,17 @@ export async function getSeatStates(scheduleId: string, date: string) {
 }
 
 export async function getBookingDetail(reference: string) {
-  const booking = bookingStore.get(reference.toUpperCase())
-  if (!booking) return null
+  const ref = reference.toUpperCase()
+  console.log('[getBookingDetail] Looking up booking with reference:', ref)
+  console.log('[getBookingDetail] Current bookingStore size:', bookingStore.size)
+  console.log('[getBookingDetail] BookingStore keys:', Array.from(bookingStore.keys()))
+  
+  const booking = bookingStore.get(ref)
+  if (!booking) {
+    console.log('[getBookingDetail] Booking not found for reference:', ref)
+    return null
+  }
+  console.log('[getBookingDetail] Booking found:', booking.reference)
 
   const route = routes.find(r => r.id === booking.routeId)
   const schedule = schedules.find(s => s.id === booking.scheduleId)

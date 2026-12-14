@@ -1,6 +1,7 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
-import { getSchedule, setBookingStore, setBookingItemsStore } from '@/lib/queries'
+import { getSchedule } from '@/lib/queries'
+import { bookingStore, bookingItemsStore } from '@/lib/booking-store'
 import { isValidSeat } from '@/lib/seats'
 import { randomCode, grantBookingAccess } from '@/lib/booking-access'
 import { MAX_PASSENGERS, todayInNairobi, formatKES, MAX_ADVANCE_DAYS } from '@/lib/format'
@@ -20,14 +21,6 @@ type CreateBookingRequest = {
   dropoffPoint: string
   accessToken?: string
 }
-
-// In-memory booking storage
-const bookingStore = new Map<string, any>()
-const bookingItemsStore = new Map<string, any[]>()
-
-// Share stores with queries module
-setBookingStore(bookingStore)
-setBookingItemsStore(bookingItemsStore)
 
 export async function POST(request: NextRequest) {
   try {
@@ -135,6 +128,7 @@ export async function POST(request: NextRequest) {
     }
 
     bookingStore.set(reference, booking)
+    console.log('[api/bookings] Booking stored with reference:', reference, 'bookingId:', bookingId)
 
     // Create booking items
     const items = body.seats.map((seat, i) => ({
@@ -214,6 +208,7 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+    console.error('[api/bookings] Error:', errorMessage, error)
     return NextResponse.json({ error: 'Failed to create booking', details: errorMessage }, { status: 500 })
   }
 }
