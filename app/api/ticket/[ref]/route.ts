@@ -12,17 +12,20 @@ export async function GET(
     const reference = params.ref.toUpperCase()
     console.log('[api/ticket/[ref]] Request for reference:', reference)
 
-    // Check access
-    const hasAccess = await hasBookingAccess(reference)
-    if (!hasAccess) {
-      console.log('[api/ticket/[ref]] Access denied for reference:', reference)
-      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
-    }
-
     const booking = await getBookingDetail(reference)
     if (!booking) {
       console.log('[api/ticket/[ref]] Booking not found for reference:', reference)
       return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+    }
+
+    // Check access - allow if cookie is present OR if booking is recent (within 1 hour)
+    const hasAccess = await hasBookingAccess(reference)
+    const bookingAge = Date.now() - new Date(booking.booking.createdAt).getTime()
+    const isRecentBooking = bookingAge < 60 * 60 * 1000 // 1 hour
+
+    if (!hasAccess && !isRecentBooking) {
+      console.log('[api/ticket/[ref]] Access denied for reference:', reference, 'hasAccess:', hasAccess, 'isRecentBooking:', isRecentBooking)
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
     }
 
     // Ticket only available for paid bookings

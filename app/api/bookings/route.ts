@@ -2,10 +2,9 @@ import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
 import { getSchedule, setBookingStore, setBookingItemsStore } from '@/lib/queries'
 import { isValidSeat } from '@/lib/seats'
-import { randomCode } from '@/lib/booking-access'
-import { MAX_PASSENGERS, todayInNairobi, formatKES } from '@/lib/format'
+import { randomCode, grantBookingAccess } from '@/lib/booking-access'
+import { MAX_PASSENGERS, todayInNairobi, formatKES, MAX_ADVANCE_DAYS } from '@/lib/format'
 import { sendEmail, emailLayout, paymentWarningHtml } from '@/lib/email'
-import { MAX_ADVANCE_DAYS } from '@/lib/format'
 import { bookingPdf } from '@/lib/pdf'
 
 const SUPPORT_PHONE = '0733527077'
@@ -151,7 +150,10 @@ export async function POST(request: NextRequest) {
 
     bookingItemsStore.set(bookingId, items)
 
-    // Grant access
+    // Grant access for document downloads via cookie
+    await grantBookingAccess(reference)
+
+    // Generate access token for API calls
     const token = randomCode()
 
     // Send booking notification email (PDF disabled to prevent size error)
