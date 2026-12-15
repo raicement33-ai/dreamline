@@ -101,23 +101,30 @@ export async function bookingPdf(d: BookingDetail) {
     page.drawText(formatKES(d.booking.totalFare), { x: 470, y, size: 12, font: bold, color: INK })
 
     if (!paid) {
-      page.drawText('PENDING PAYMENT — NOT VALID FOR TRAVEL', {
+      page.drawText('PAYMENT STATUS: PENDING PAYMENT', {
         x: 40,
         y: 110,
         size: 12,
         font: bold,
         color: RED,
       })
-      page.drawText('THIS DOCUMENT IS PROVISIONAL AND NOT VALID FOR TRAVEL UNTIL PAYMENT HAS', {
+      page.drawText('IMPORTANT: THIS DOCUMENT IS ONLY APPLICABLE FOR TRAVEL AFTER PAYMENT', {
         x: 40,
         y: 90,
         size: 9,
         font,
         color: RED,
       })
-      page.drawText('BEEN SUCCESSFULLY RECEIVED AND VERIFIED BY DREAMLINE EXPRESS.', {
+      page.drawText('HAS BEEN SUCCESSFULLY COMPLETED AND VERIFIED BY DREAMLINE EXPRESS.', {
         x: 40,
         y: 78,
+        size: 9,
+        font,
+        color: RED,
+      })
+      page.drawText('UNPAID BOOKINGS ARE PROVISIONAL AND NOT VALID FOR TRAVEL.', {
+        x: 40,
+        y: 66,
         size: 9,
         font,
         color: RED,
@@ -188,7 +195,7 @@ export async function provisionalTicketPdf(d: BookingDetail) {
   y -= 24
 
   // Warning message - exact wording from requirements
-  page.drawText('PAYMENT REQUIRED — NOT VALID FOR TRAVEL', {
+  page.drawText('PAYMENT STATUS: PENDING PAYMENT', {
     x: 40,
     y,
     size: 12,
@@ -196,7 +203,7 @@ export async function provisionalTicketPdf(d: BookingDetail) {
     color: RED,
   })
   y -= 20
-  page.drawText('THIS DOCUMENT IS PROVISIONAL AND NOT VALID FOR TRAVEL UNTIL PAYMENT HAS', {
+  page.drawText('IMPORTANT: THIS DOCUMENT IS ONLY APPLICABLE FOR TRAVEL AFTER PAYMENT', {
     x: 40,
     y,
     size: 9,
@@ -204,7 +211,15 @@ export async function provisionalTicketPdf(d: BookingDetail) {
     color: RED,
   })
   y -= 12
-  page.drawText('BEEN SUCCESSFULLY RECEIVED AND VERIFIED BY DREAMLINE EXPRESS.', {
+  page.drawText('HAS BEEN SUCCESSFULLY COMPLETED AND VERIFIED BY DREAMLINE EXPRESS.', {
+    x: 40,
+    y,
+    size: 9,
+    font,
+    color: RED,
+  })
+  y -= 12
+  page.drawText('UNPAID BOOKINGS ARE PROVISIONAL AND NOT VALID FOR TRAVEL.', {
     x: 40,
     y,
     size: 9,
