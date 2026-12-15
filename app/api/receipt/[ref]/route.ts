@@ -1,6 +1,7 @@
 import 'server-only'
 import { NextRequest, NextResponse } from 'next/server'
-import { getBookingDetail } from '@/lib/queries'
+import { getBookingDetail } from '@/lib/queries-mongodb'
+import { getBookingDetail as getBookingDetailMemory } from '@/lib/queries'
 import { bookingPdf } from '@/lib/pdf'
 import { hasBookingAccess } from '@/lib/booking-access'
 
@@ -12,9 +13,14 @@ export async function GET(
     const reference = (params.ref || '').toUpperCase()
     console.log('[api/receipt/[ref]] Request for reference:', reference)
 
-    const booking = await getBookingDetail(reference)
+    // Use MongoDB if configured, otherwise in-memory
+    const useMongoDb = process.env.MONGODB_URI || process.env.DATABASE_URL
+    const booking = useMongoDb 
+      ? await getBookingDetail(reference)
+      : await getBookingDetailMemory(reference)
+    
     if (!booking) {
-      console.log('[api/receipt/[ref]] Booking not found for reference:', reference)
+      console.log('[api/receipt/[ref]] Booking not found for reference:', reference, 'useMongoDb:', !!useMongoDb)
       return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
     }
 
