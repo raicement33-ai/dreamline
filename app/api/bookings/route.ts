@@ -6,7 +6,7 @@ import { isValidSeat } from '@/lib/seats'
 import { randomCode, grantBookingAccess } from '@/lib/booking-access'
 import { MAX_PASSENGERS, todayInNairobi, formatKES, MAX_ADVANCE_DAYS } from '@/lib/format'
 import { sendEmail, emailLayout, paymentWarningHtml } from '@/lib/email'
-import { bookingPdf } from '@/lib/pdf'
+import { bookingPdf, provisionalTicketPdf } from '@/lib/pdf'
 
 const SUPPORT_PHONE = '0733527077'
 const SUPPORT_PHONE_FORMATTED = '0733 527 077'
@@ -197,6 +197,59 @@ export async function POST(request: NextRequest) {
       // Don't fail the booking if email fails
     }
 
+    // Generate documents immediately (invoice and provisional ticket)
+    let invoiceBase64: string | null = null
+    let ticketBase64: string | null = null
+    let documentError: string | null = null
+
+    try {
+      // Build booking detail for PDF generation
+      const bookingDetail = {
+        booking: {
+          ...booking,
+          id: bookingId,
+          passengerId: booking.passengerId,
+        },
+        passenger: booking.passenger,
+        originName: schedule.originName,
+        destinationName: schedule.destinationName,
+        corridor: schedule.corridor,
+        fareVerified: schedule.fareVerified,
+        departureTime: schedule.departureTime,
+        arrivalTime: schedule.arrivalTime,
+        scheduleVerified: schedule.scheduleVerified,
+        busName: schedule.busName,
+        busCode: schedule.fleetCode || schedule.busName.split(' ')[0],
+        items: items.map(item => ({
+          id: item.id,
+          bookingId: item.bookingId,
+          scheduleId: item.scheduleId,
+          travelDate: item.travelDate,
+          seatNumber: item.seatNumber,
+          passengerName: item.passengerName,
+          fare: item.fare,
+          active: item.active,
+        })),
+        payment: null,
+        paidPayment: null,
+        receipt: null,
+        ticket: null,
+      }
+
+      // Generate invoice PDF
+      const invoicePdf = await bookingPdf(bookingDetail)
+      invoiceBase64 = invoicePdf.toString('base64')
+      console.log('[api/bookings] Invoice PDF generated, size:', invoicePdf.length, 'bytes')
+
+      // Generate provisional ticket PDF
+      const ticketPdf = await provisionalTicketPdf(bookingDetail)
+      ticketBase64 = ticketPdf.toString('base64')
+      console.log('[api/bookings] Provisional ticket PDF generated, size:', ticketPdf.length, 'bytes')
+    } catch (docError) {
+      documentError = docError instanceof Error ? docError.message : 'Failed to generate documents'
+      console.error('[api/bookings] Document generation error:', documentError)
+    }
+
     return NextResponse.json({
       reference,
       bookingId,
@@ -205,6 +258,9 @@ export async function POST(request: NextRequest) {
       expiresAt: booking.expiresAt,
       emailStatus,
       emailError,
+      invoiceBase64,
+      ticketBase64,
+      documentError,
     })
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error'
