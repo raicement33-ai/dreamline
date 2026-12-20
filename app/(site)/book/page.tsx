@@ -75,7 +75,9 @@ function BookPageContent() {
 
   // Booking state
   const [bookingReference, setBookingReference] = useState('')
+  const [bookingId, setBookingId] = useState('')
   const [accessToken, setAccessToken] = useState('')
+  const [totalFare, setTotalFare] = useState(0)
   const [paymentId, setPaymentId] = useState<number | null>(null)
   const [emailStatus, setEmailStatus] = useState<'sent' | 'failed' | 'not_configured' | null>(null)
   const [emailError, setEmailError] = useState<string | null>(null)
@@ -241,7 +243,9 @@ function BookPageContent() {
 
       const data = await res.json()
       setBookingReference(data.reference)
-      setAccessToken(data.token)
+      setBookingId(data.bookingId)
+      setAccessToken(data.accessToken)
+      setTotalFare(data.totalFare)
       setEmailStatus(data.emailStatus || null)
       setEmailError(data.emailError || null)
       setInvoiceBase64(data.invoiceBase64 || null)
@@ -251,8 +255,7 @@ function BookPageContent() {
       }
       // Track booking submission
       if (selectedSchedule) {
-        const totalFare = selectedSchedule.fare * selectedSeats.length
-        trackSubmitBooking(data.reference, totalFare, passengers.length)
+        trackSubmitBooking(data.reference, data.totalFare, passengers.length)
       }
       setStep('payment')
     } catch (err) {
@@ -263,7 +266,7 @@ function BookPageContent() {
   }
 
   const initiatePayment = async () => {
-    if (!bookingReference) return
+    if (!bookingId || !totalFare) return
 
     const mainPassenger = passengers[0]
     setLoading(true)
@@ -272,7 +275,8 @@ function BookPageContent() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          reference: bookingReference,
+          bookingId,
+          amount: totalFare,
           phone: mainPassenger.phone,
           accessToken,
         }),
@@ -335,7 +339,10 @@ function BookPageContent() {
           </div>
         ) : results.length === 0 ? (
           <div className="rounded-lg border bg-card p-8 text-center">
-            <p className="text-muted-foreground">No schedules found for this route and date.</p>
+            <p className="text-muted-foreground">No direct bus is available for this journey on your selected date.</p>
+            <p className="text-sm text-muted-foreground mt-2">
+              For assistance, call <a href="tel:0733527077" className="font-semibold text-blue-600 hover:underline">0733 527 077</a>
+            </p>
             <Button variant="outline" className="mt-4" onClick={goToSearch}>
               Search Again
             </Button>
@@ -554,7 +561,7 @@ function BookPageContent() {
           <CardFooter className="flex justify-between">
             <div>
               <p className="text-sm text-muted-foreground">Total fare</p>
-              <p className="text-2xl font-bold">{formatKES(selectedSchedule?.fare || 0 * pax)}</p>
+              <p className="text-2xl font-bold">{formatKES((selectedSchedule?.fare || 0) * pax)}</p>
             </div>
             <Button size="lg" onClick={proceedToConfirm}>
               Review Booking

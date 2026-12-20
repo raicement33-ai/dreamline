@@ -2,6 +2,7 @@ import { towns } from './data/towns'
 import { routes } from './data/routes'
 import { schedules } from './data/schedules'
 import { buses } from './data/buses'
+import { findCorridorsForJourney, calculateFare, getJourneyStops } from './data/corridors'
 import type { SeatState } from '@/lib/seats'
 import { nowMinutesInNairobi, timeToMinutes, todayInNairobi } from '@/lib/format'
 import { bookingStore, bookingItemsStore } from './booking-store'
@@ -28,10 +29,10 @@ export async function searchSchedules(opts: {
   const toTown = towns.find(t => t.id === opts.toId)
   if (!fromTown || !toTown) return []
 
+  // First try direct routes
   const route = routes.find(r => r.originName === fromTown.name && r.destinationName === toTown.name)
-  if (!route) return []
-
-  const scheduleList = schedules.filter(s => s.routeId === route.id)
+  
+  const scheduleList = route ? schedules.filter(s => s.routeId === route.id) : []
 
   const results = []
   for (const schedule of scheduleList) {
@@ -47,13 +48,19 @@ export async function searchSchedules(opts: {
     // Only filter out departures that have already passed (plus 30 min buffer)
     if (isToday && departureMin <= nowMin + 30) continue
 
+    // Calculate fare using corridor system for accuracy
+    const corridors = findCorridorsForJourney(fromTown.name, toTown.name)
+    const farePerPassenger = corridors.length > 0 
+      ? calculateFare(corridors[0], fromTown.name, toTown.name, bus.seatClass as 'standard' | 'vip' | 'business')
+      : (bus.seatClass === 'vip' ? route.fareVip : route.fareStandard)
+
     results.push({
       scheduleId: schedule.id,
       departureTime: schedule.departureTime,
       arrivalTime: schedule.arrivalTime,
       scheduleVerified: schedule.scheduleVerified,
-      boardingPoints: schedule.boardingPoints,
-      dropoffPoints: schedule.dropoffPoints,
+      boardingPoints: [fromTown.name],
+      dropoffPoints: [toTown.name],
       scheduleActive: true,
       routeId: route.id,
       routeActive: true,
@@ -61,8 +68,8 @@ export async function searchSchedules(opts: {
       via: route.via,
       durationMinutes: route.durationMinutes,
       distanceKm: route.distanceKm,
-      fareStandard: route.fareStandard,
-      fareVip: route.fareVip,
+      fareStandard: farePerPassenger,
+      fareVip: bus.seatClass === 'vip' ? farePerPassenger : farePerPassenger,
       fareVerified: route.fareVerified,
       originName: fromTown.name,
       destinationName: toTown.name,
@@ -73,7 +80,7 @@ export async function searchSchedules(opts: {
       seatLayout: bus.seatLayout,
       seatCount: bus.seatCount,
       amenities: bus.amenities,
-      fare: bus.seatClass === 'vip' ? route.fareVip : route.fareStandard,
+      fare: farePerPassenger,
       seatsLeft: bus.seatCount,
     })
   }

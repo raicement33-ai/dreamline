@@ -8,7 +8,7 @@ import { bookingStore } from '@/app/api/bookings/route'
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { bookingId, amount, phone } = body
+    const { bookingId, amount, phone, accessToken } = body
 
     if (!bookingId || !amount || !phone) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -29,6 +29,12 @@ export async function POST(request: NextRequest) {
 
     if (booking.status !== 'pending_payment') {
       return NextResponse.json({ error: 'Booking is not pending payment' }, { status: 400 })
+    }
+
+    // Validate amount matches the booking's total fare
+    if (amount !== booking.totalFare) {
+      console.error('[api/payments/initiate] Amount mismatch:', { expected: booking.totalFare, received: amount, bookingId })
+      return NextResponse.json({ error: 'Invalid payment amount', details: { expected: booking.totalFare, received: amount } }, { status: 400 })
     }
 
     // Normalize phone number
