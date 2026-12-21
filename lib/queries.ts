@@ -52,7 +52,7 @@ export async function searchSchedules(opts: {
     const corridors = findCorridorsForJourney(fromTown.name, toTown.name)
     const farePerPassenger = corridors.length > 0 
       ? calculateFare(corridors[0], fromTown.name, toTown.name, bus.seatClass as 'standard' | 'vip' | 'business')
-      : (bus.seatClass === 'vip' ? route.fareVip : route.fareStandard)
+      : (bus.seatClass === 'vip' ? route.fareVip : (bus.seatClass === 'business' ? (route.fareBusiness || route.fareStandard) : route.fareStandard))
 
     results.push({
       scheduleId: schedule.id,
@@ -129,7 +129,7 @@ export async function getSchedule(scheduleId: string) {
     seatLayout: bus.seatLayout,
     seatCount: bus.seatCount,
     amenities: bus.amenities,
-    fare: bus.seatClass === 'vip' ? route.fareVip : route.fareStandard,
+    fare: bus.seatClass === 'vip' ? route.fareVip : (bus.seatClass === 'business' ? (route.fareBusiness || route.fareStandard) : route.fareStandard),
   }
 }
 

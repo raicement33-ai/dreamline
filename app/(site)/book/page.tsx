@@ -377,7 +377,7 @@ function BookPageContent() {
                     <div className="flex items-center gap-2">
                       <MapPin className="size-5 text-muted-foreground" />
                       <div>
-                        <p className="font-semibold">{result.corridor}</p>
+                        <p className="font-semibold">{result.originName} → {result.destinationName}</p>
                         <p className="text-sm text-muted-foreground">
                           {result.distanceKm ? `${result.distanceKm} km` : ''} · {formatDuration(result.durationMinutes)}
                         </p>
