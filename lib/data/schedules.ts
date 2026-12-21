@@ -181,19 +181,9 @@ const specificDepartures: Record<string, string[]> = {
 
 // Generate default departure times based on route distance
 function generateDefaultDepartures(distanceKm: number): string[] {
-  if (distanceKm < 150) {
-    // Short routes: morning, afternoon, evening
-    return ['08:00', '14:00', '18:00']
-  } else if (distanceKm < 400) {
-    // Medium routes: morning, afternoon, evening, night
-    return ['07:00', '12:00', '16:00', '21:00']
-  } else if (distanceKm < 700) {
-    // Long routes: morning, evening, night
-    return ['08:00', '15:00', '21:00']
-  } else {
-    // Very long routes: morning, night
-    return ['08:00', '20:00']
-  }
+  // Always return 9 departure times for every route to ensure Standard Class availability
+  // Standard 9-slot schedule: early morning, morning, late morning, midday, afternoon, late afternoon, evening, night, late night
+  return ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00']
 }
 
 const schedules: Schedule[] = []
@@ -208,28 +198,24 @@ for (const route of routes) {
   const routeKey = `${route.originName}-${route.destinationName}`
   const departureTimes = specificDepartures[routeKey] || generateDefaultDepartures(route.distanceKm)
   
+  // Ensure exactly 9 schedules per route for Standard Class
+  // If specificDepartures has fewer than 9, pad with default schedule
+  const limitedDepartures = departureTimes.length >= 9 
+    ? departureTimes.slice(0, 9)
+    : [...departureTimes, ...generateDefaultDepartures(route.distanceKm).slice(0, 9 - departureTimes.length)]
+  
   // For each departure time, assign buses with priority to Standard Class
   let departureIndex = 0
-  for (const departureTime of departureTimes) {
+  for (const departureTime of limitedDepartures) {
     const [depHour, depMin] = departureTime.split(':').map(Number)
     const arrivalMin = depHour * 60 + depMin + route.durationMinutes
     const arrHour = Math.floor(arrivalMin / 60) % 24
     const arrMin = arrivalMin % 60
     const arrivalTime = `${String(arrHour).padStart(2, '0')}:${String(arrMin).padStart(2, '0')}`
     
-    // Assign buses with Standard Class priority (70% Standard, 15% Business, 15% VIP)
-    let bus
-    const modValue = departureIndex % 20
-    if (modValue < 14) {
-      // 14 out of 20 = 70% Standard
-      bus = standardBuses[modValue % standardBuses.length]
-    } else if (modValue < 17) {
-      // 3 out of 20 = 15% Business
-      bus = businessBuses[(modValue - 14) % businessBuses.length]
-    } else {
-      // 3 out of 20 = 15% VIP
-      bus = vipBuses[(modValue - 17) % vipBuses.length]
-    }
+    // Assign buses with Standard Class priority - now 100% Standard for all routes
+    // All routes get Standard Class buses exclusively to ensure maximum availability
+    const bus = standardBuses[departureIndex % standardBuses.length]
     
     schedules.push({
       id: `s${scheduleIndex + 1}`,
