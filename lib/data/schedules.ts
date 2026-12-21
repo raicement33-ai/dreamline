@@ -198,11 +198,18 @@ function generateDefaultDepartures(distanceKm: number): string[] {
 
 const schedules: Schedule[] = []
 
+// Separate buses by class for better distribution
+const standardBuses = buses.filter(b => b.seatClass === 'standard')
+const businessBuses = buses.filter(b => b.seatClass === 'business')
+const vipBuses = buses.filter(b => b.seatClass === 'vip')
+
 let scheduleIndex = 0
 for (const route of routes) {
   const routeKey = `${route.originName}-${route.destinationName}`
   const departureTimes = specificDepartures[routeKey] || generateDefaultDepartures(route.distanceKm)
   
+  // For each departure time, assign buses with priority to Standard Class
+  let departureIndex = 0
   for (const departureTime of departureTimes) {
     const [depHour, depMin] = departureTime.split(':').map(Number)
     const arrivalMin = depHour * 60 + depMin + route.durationMinutes
@@ -210,7 +217,19 @@ for (const route of routes) {
     const arrMin = arrivalMin % 60
     const arrivalTime = `${String(arrHour).padStart(2, '0')}:${String(arrMin).padStart(2, '0')}`
     
-    const bus = buses[scheduleIndex % buses.length]
+    // Assign buses with Standard Class priority (70% Standard, 15% Business, 15% VIP)
+    let bus
+    const modValue = departureIndex % 20
+    if (modValue < 14) {
+      // 14 out of 20 = 70% Standard
+      bus = standardBuses[modValue % standardBuses.length]
+    } else if (modValue < 17) {
+      // 3 out of 20 = 15% Business
+      bus = businessBuses[(modValue - 14) % businessBuses.length]
+    } else {
+      // 3 out of 20 = 15% VIP
+      bus = vipBuses[(modValue - 17) % vipBuses.length]
+    }
     
     schedules.push({
       id: `s${scheduleIndex + 1}`,
@@ -224,6 +243,7 @@ for (const route of routes) {
     })
     
     scheduleIndex++
+    departureIndex++
   }
 }
 
