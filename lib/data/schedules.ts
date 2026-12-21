@@ -200,9 +200,26 @@ for (const route of routes) {
   
   // Ensure exactly 9 schedules per route for Standard Class
   // If specificDepartures has fewer than 9, pad with default schedule
-  const limitedDepartures = departureTimes.length >= 9 
+  // If specificDepartures has more than 9, take first 9 and remove duplicates
+  let limitedDepartures = departureTimes.length >= 9 
     ? departureTimes.slice(0, 9)
     : [...departureTimes, ...generateDefaultDepartures(route.distanceKm).slice(0, 9 - departureTimes.length)]
+  
+  // Remove duplicate departure times
+  limitedDepartures = [...new Set(limitedDepartures)]
+  
+  // If we still have fewer than 9 after deduplication, pad with default
+  if (limitedDepartures.length < 9) {
+    const defaultTimes = generateDefaultDepartures(route.distanceKm)
+    for (const time of defaultTimes) {
+      if (!limitedDepartures.includes(time) && limitedDepartures.length < 9) {
+        limitedDepartures.push(time)
+      }
+    }
+  }
+  
+  // Take exactly 9
+  limitedDepartures = limitedDepartures.slice(0, 9)
   
   // For each departure time, assign buses with priority to Standard Class
   let departureIndex = 0
