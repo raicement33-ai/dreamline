@@ -23,7 +23,7 @@ export async function searchSchedules(opts: {
   fromId: string
   toId: string
   date: string
-  seatClass?: 'standard' | 'vip' | 'any'
+  seatClass?: 'standard' | 'vip' | 'business' | 'any'
 }) {
   const fromTown = towns.find(t => t.id === opts.fromId)
   const toTown = towns.find(t => t.id === opts.toId)

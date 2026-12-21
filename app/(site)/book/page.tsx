@@ -101,9 +101,9 @@ function BookPageContent() {
         to,
         date,
         pax: pax ? Number(pax) : 1,
-        cls: cls || 'any',
+        cls: cls || 'standard',
       })
-      performSearch(from, to, date, cls || 'any')
+      performSearch(from, to, date, cls || 'standard')
     }
   }, [searchParams])
 
@@ -355,7 +355,9 @@ function BookPageContent() {
                   <div className="flex items-start justify-between">
                     <div>
                       <CardTitle className="text-xl">{result.busName}</CardTitle>
-                      <p className="text-sm text-muted-foreground">{result.seatClass === 'vip' ? 'VIP Class' : 'Standard Class'}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {result.seatClass === 'vip' ? 'VIP Class' : result.seatClass === 'business' ? 'Business Class' : 'Standard Class'}
+                      </p>
                     </div>
                     <div className="text-right">
                       <p className="text-2xl font-bold">{formatKES(result.fare)}</p>

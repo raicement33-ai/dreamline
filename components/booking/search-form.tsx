@@ -26,7 +26,7 @@ export function SearchForm({
   const [to, setTo] = useState(defaults?.to ? String(defaults.to) : '')
   const [date, setDate] = useState(defaults?.date ?? today)
   const [pax, setPax] = useState(String(defaults?.pax ?? 1))
-  const [cls, setCls] = useState(defaults?.cls ?? 'any')
+  const [cls, setCls] = useState(defaults?.cls ?? 'standard')
   const [error, setError] = useState('')
 
   const grouped = useMemo(() => {
@@ -116,9 +116,10 @@ export function SearchForm({
       <label className={cn('flex flex-col gap-1.5', compact ? '' : 'md:col-span-1')}>
         <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Class</span>
         <select className={fieldClass} value={cls} onChange={(e) => setCls(e.target.value)}>
-          <option value="any">Any class</option>
           <option value="standard">Standard</option>
+          <option value="business">Business</option>
           <option value="vip">VIP</option>
+          <option value="any">Any class</option>
         </select>
       </label>
       <div className={cn('col-span-2 flex flex-col justify-end', compact ? 'lg:col-span-1' : 'md:col-span-2')}>

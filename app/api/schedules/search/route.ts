@@ -8,7 +8,7 @@ export async function GET(request: NextRequest) {
     const fromId = searchParams.get('from')
     const toId = searchParams.get('to')
     const date = searchParams.get('date')
-    const seatClass = searchParams.get('seatClass') as 'standard' | 'vip' | 'any' | null
+    const seatClass = (searchParams.get('cls') || searchParams.get('seatClass')) as 'standard' | 'vip' | 'business' | 'any' | null
 
     if (!fromId || !toId || !date) {
       return NextResponse.json({ error: 'Missing required parameters' }, { status: 400 })
