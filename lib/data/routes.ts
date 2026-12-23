@@ -22,6 +22,7 @@ const corridorRoutes = generateRoutesFromCorridors()
 const verifiedRoutes: Route[] = [
   // Key verified routes with exact data
   { id: 'v1', originName: 'Nairobi', destinationName: 'Mombasa', corridor: 'Nairobi-Mombasa', via: 'Voi', distanceKm: 480, durationMinutes: 540, fareStandard: 1600, fareVip: 2200, fareBusiness: 1800, fareVerified: true },
+  { id: 'v1r', originName: 'Mombasa', destinationName: 'Nairobi', corridor: 'Nairobi-Mombasa', via: 'Voi', distanceKm: 480, durationMinutes: 540, fareStandard: 1600, fareVip: 2200, fareBusiness: 1800, fareVerified: true },
   { id: 'v2', originName: 'Nairobi', destinationName: 'Malindi', corridor: 'Nairobi-Mombasa', via: 'Mombasa', distanceKm: 560, durationMinutes: 660, fareStandard: 1700, fareVip: 2600, fareBusiness: 2300, fareVerified: true },
   { id: 'v3', originName: 'Nairobi', destinationName: 'Kisumu', corridor: 'Nairobi-Kisumu', via: 'Kericho', distanceKm: 350, durationMinutes: 390, fareStandard: 1800, fareVip: 2400, fareVerified: true },
   { id: 'v4', originName: 'Nairobi', destinationName: 'Kakamega', corridor: 'Nairobi-Kisumu', via: 'Kisumu', distanceKm: 400, durationMinutes: 450, fareStandard: 1800, fareVip: 2400, fareVerified: true },

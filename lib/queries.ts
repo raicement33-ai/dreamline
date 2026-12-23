@@ -48,11 +48,19 @@ export async function searchSchedules(opts: {
     // Only filter out departures that have already passed (plus 30 min buffer)
     if (isToday && departureMin <= nowMin + 30) continue
 
-    // Calculate fare using corridor system for accuracy
-    const corridors = findCorridorsForJourney(fromTown.name, toTown.name)
-    const farePerPassenger = corridors.length > 0 
-      ? calculateFare(corridors[0], fromTown.name, toTown.name, bus.seatClass as 'standard' | 'vip' | 'business')
-      : (bus.seatClass === 'vip' ? route.fareVip : (bus.seatClass === 'business' ? (route.fareBusiness || route.fareStandard) : route.fareStandard))
+    // Calculate fare - prioritize verified route fares over corridor calculation
+    // Only use corridor calculation for unverified routes
+    let farePerPassenger
+    if (route.fareVerified) {
+      // Use verified route fares - preserve company-approved prices
+      farePerPassenger = bus.seatClass === 'vip' ? route.fareVip : (bus.seatClass === 'business' ? (route.fareBusiness || route.fareStandard) : route.fareStandard)
+    } else {
+      // Use corridor calculation for unverified routes
+      const corridors = findCorridorsForJourney(fromTown.name, toTown.name)
+      farePerPassenger = corridors.length > 0 
+        ? calculateFare(corridors[0], fromTown.name, toTown.name, bus.seatClass as 'standard' | 'vip' | 'business')
+        : (bus.seatClass === 'vip' ? route.fareVip : (bus.seatClass === 'business' ? (route.fareBusiness || route.fareStandard) : route.fareStandard))
+    }
 
     results.push({
       scheduleId: schedule.id,
@@ -68,8 +76,9 @@ export async function searchSchedules(opts: {
       via: route.via,
       durationMinutes: route.durationMinutes,
       distanceKm: route.distanceKm,
-      fareStandard: farePerPassenger,
-      fareVip: bus.seatClass === 'vip' ? farePerPassenger : farePerPassenger,
+      fareStandard: route.fareStandard,
+      fareVip: route.fareVip,
+      fareBusiness: route.fareBusiness,
       fareVerified: route.fareVerified,
       originName: fromTown.name,
       destinationName: toTown.name,
