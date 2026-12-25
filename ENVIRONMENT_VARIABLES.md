@@ -68,7 +68,7 @@ Create a `.env.local` file in the project root with your values:
 ```env
 RESEND_API_KEY=re_xxxxxxxxxxxxx
 BOOKING_SENDER_EMAIL=noreply@dreamline.co.ke
-BOOKING_RECEIVER_EMAIL=bookings@dreamline.co.ke
+BOOKING_RECEIVER_EMAIL=dreamlineexpress9@gmail.com
 MPESA_CONSUMER_KEY=your-consumer-key
 MPESA_CONSUMER_SECRET=your-consumer-secret
 MPESA_SHORTCODE=174379

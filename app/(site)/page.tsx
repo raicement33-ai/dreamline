@@ -7,9 +7,9 @@ import Image from 'next/image'
 import { Card, CardContent } from '@/components/ui/card'
 import Link from 'next/link'
 
-const SUPPORT_PHONE = '0733527077'
-const SUPPORT_PHONE_FORMATTED = '0733 527 077'
-const WHATSAPP_URL = 'https://wa.me/254733527077'
+const SUPPORT_PHONE = '0733376508'
+const SUPPORT_PHONE_FORMATTED = '0733 376 508'
+const WHATSAPP_URL = 'https://wa.me/254733376508'
 
 export const dynamic = 'force-dynamic'
 

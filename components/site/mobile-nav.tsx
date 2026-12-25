@@ -6,9 +6,9 @@ import { Menu, Phone, Ticket, MessageCircle } from 'lucide-react'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { mainNav } from '@/lib/nav'
 
-const SUPPORT_PHONE = '0733527077'
-const SUPPORT_PHONE_FORMATTED = '0733 527 077'
-const WHATSAPP_URL = 'https://wa.me/254733527077'
+const SUPPORT_PHONE = '0733376508'
+const SUPPORT_PHONE_FORMATTED = '0733 376 508'
+const WHATSAPP_URL = 'https://wa.me/254733376508'
 
 export function MobileNav({ phone }: { phone?: string }) {
   const [open, setOpen] = useState(false)

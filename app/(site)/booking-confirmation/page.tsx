@@ -10,8 +10,8 @@ import { toast } from 'sonner'
 import { formatKES, formatDate, formatTime } from '@/lib/format'
 import Link from 'next/link'
 
-const SUPPORT_PHONE = '0733527077'
-const SUPPORT_PHONE_FORMATTED = '0733 527 077'
+const SUPPORT_PHONE = '0733376508'
+const SUPPORT_PHONE_FORMATTED = '0733 376 508'
 
 type BookingStatus = {
   reference: string

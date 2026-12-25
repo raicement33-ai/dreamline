@@ -4,8 +4,8 @@ import { mainNav } from '@/lib/nav'
 import { Logo } from './logo'
 import { MobileNav } from './mobile-nav'
 
-const SUPPORT_PHONE = '0733527077'
-const SUPPORT_PHONE_FORMATTED = '0733 527 077'
+const SUPPORT_PHONE = '0733376508'
+const SUPPORT_PHONE_FORMATTED = '0733 376 508'
 
 export function SiteHeader({ announcement, phone }: { announcement?: string; phone?: string }) {
   return (

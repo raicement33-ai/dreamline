@@ -341,7 +341,7 @@ function BookPageContent() {
           <div className="rounded-lg border bg-card p-8 text-center">
             <p className="text-muted-foreground">No direct bus is available for this journey on your selected date.</p>
             <p className="text-sm text-muted-foreground mt-2">
-              For assistance, call <a href="tel:0733527077" className="font-semibold text-blue-600 hover:underline">0733 527 077</a>
+              For assistance, call <a href="tel:0733376508" className="font-semibold text-blue-600 hover:underline">0733 376 508</a>
             </p>
             <Button variant="outline" className="mt-4" onClick={goToSearch}>
               Search Again
@@ -678,7 +678,7 @@ function BookPageContent() {
                 IMPORTANT: This is a provisional ticket and is NOT valid for travel until payment has been successfully completed and verified. Once payment is confirmed, your ticket will be marked PAID and VALID FOR TRAVEL.
               </p>
               <p className="text-sm text-gray-700 mt-2">
-                For assistance, call <a href="tel:0733527077" className="font-semibold text-blue-600 hover:underline">0733 527 077</a>.
+                For assistance, call <a href="tel:0733376508" className="font-semibold text-blue-600 hover:underline">0733 376 508</a>.
               </p>
             </div>
 

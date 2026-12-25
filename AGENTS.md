@@ -38,7 +38,7 @@ See `ENVIRONMENT_VARIABLES.md` for complete documentation.
 ```env
 RESEND_API_KEY=re_xxxxxxxxxxxxx
 BOOKING_SENDER_EMAIL=noreply@dreamline.co.ke
-BOOKING_RECEIVER_EMAIL=bookings@dreamline.co.ke
+BOOKING_RECEIVER_EMAIL=dreamlineexpress9@gmail.com
 ```
 
 ### M-Pesa (Safaricom Daraja) - Required for payments
@@ -63,9 +63,9 @@ ADMIN_EMAILS=admin@example.com
 ```
 
 ## Customer Support
-Official customer support number: **0733 527 077**
-- Phone: `tel:0733527077`
-- WhatsApp: `https://wa.me/254733527077`
+Official customer support number: **0733 376 508**
+- Phone: `tel:0733376508`
+- WhatsApp: `https://wa.me/254733376508`
 
 This number is hardcoded throughout the website.
 

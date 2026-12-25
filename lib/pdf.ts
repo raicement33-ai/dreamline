@@ -5,8 +5,8 @@ import type { BookingDetail } from '@/lib/queries'
 import { formatDate, formatDateTime, formatKES, formatTime, statusLabel } from '@/lib/format'
 import { siteUrl } from '@/lib/site-url'
 
-const SUPPORT_PHONE = '0733527077'
-const SUPPORT_PHONE_FORMATTED = '0733 527 077'
+const SUPPORT_PHONE = '0733376508'
+const SUPPORT_PHONE_FORMATTED = '0733 376 508'
 
 const NAVY = rgb(0.043, 0.227, 0.431)
 const AMBER = rgb(0.949, 0.659, 0.114)

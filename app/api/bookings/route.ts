@@ -8,8 +8,8 @@ import { MAX_PASSENGERS, todayInNairobi, formatKES, MAX_ADVANCE_DAYS } from '@/l
 import { sendEmail, emailLayout, paymentWarningHtml } from '@/lib/email'
 import { bookingPdf, provisionalTicketPdf } from '@/lib/pdf'
 
-const SUPPORT_PHONE = '0733527077'
-const SUPPORT_PHONE_FORMATTED = '0733 527 077'
+const SUPPORT_PHONE = '0733376508'
+const SUPPORT_PHONE_FORMATTED = '0733 376 508'
 
 type CreateBookingRequest = {
   scheduleId: string

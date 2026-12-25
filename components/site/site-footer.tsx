@@ -4,9 +4,9 @@ import { footerNav } from '@/lib/nav'
 import type { SiteContent } from '@/lib/content'
 import { Logo } from './logo'
 
-const SUPPORT_PHONE = '0733527077'
-const SUPPORT_PHONE_FORMATTED = '0733 527 077'
-const WHATSAPP_URL = 'https://wa.me/254733527077'
+const SUPPORT_PHONE = '0733376508'
+const SUPPORT_PHONE_FORMATTED = '0733 376 508'
+const WHATSAPP_URL = 'https://wa.me/254733376508'
 
 export function SiteFooter({ content }: { content: SiteContent }) {
   return (

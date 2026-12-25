@@ -1,9 +1,9 @@
 import 'server-only'
 import { Resend } from 'resend'
 
-const SUPPORT_PHONE = '0733527077'
-const SUPPORT_PHONE_FORMATTED = '0733 527 077'
-const WHATSAPP_URL = 'https://wa.me/254733527077'
+const SUPPORT_PHONE = '0733376508'
+const SUPPORT_PHONE_FORMATTED = '0733 376 508'
+const WHATSAPP_URL = 'https://wa.me/254733376508'
 
 type Attachment = { filename: string; content: Buffer }
 
