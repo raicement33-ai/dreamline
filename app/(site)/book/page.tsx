@@ -81,6 +81,8 @@ function BookPageContent() {
   const [paymentId, setPaymentId] = useState<number | null>(null)
   const [emailStatus, setEmailStatus] = useState<'sent' | 'failed' | 'not_configured' | null>(null)
   const [emailError, setEmailError] = useState<string | null>(null)
+  const [customerEmailStatus, setCustomerEmailStatus] = useState<'sent' | 'failed' | 'not_configured' | null>(null)
+  const [customerEmailError, setCustomerEmailError] = useState<string | null>(null)
   const [invoiceBase64, setInvoiceBase64] = useState<string | null>(null)
   const [ticketBase64, setTicketBase64] = useState<string | null>(null)
 
@@ -248,10 +250,15 @@ function BookPageContent() {
       setTotalFare(data.totalFare)
       setEmailStatus(data.emailStatus || null)
       setEmailError(data.emailError || null)
+      setCustomerEmailStatus(data.customerEmailStatus || null)
+      setCustomerEmailError(data.customerEmailError || null)
       setInvoiceBase64(data.invoiceBase64 || null)
       setTicketBase64(data.ticketBase64 || null)
       if (data.emailStatus === 'failed' || data.emailStatus === 'not_configured') {
-        console.warn('Email status:', data.emailStatus, data.emailError)
+        console.warn('Owner email status:', data.emailStatus, data.emailError)
+      }
+      if (data.customerEmailStatus === 'failed' || data.customerEmailStatus === 'not_configured') {
+        console.warn('Customer email status:', data.customerEmailStatus, data.customerEmailError)
       }
       // Track booking submission
       if (selectedSchedule) {

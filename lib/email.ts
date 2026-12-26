@@ -22,6 +22,8 @@ export async function sendEmail(opts: {
   let providerId: string | null = null
   let error: string | null = null
 
+  console.log('[email] Attempting to send email:', { type: opts.type, to: opts.to, from, hasApiKey: !!apiKey })
+
   if (apiKey) {
     try {
       const resend = new Resend(apiKey)
@@ -36,22 +38,25 @@ export async function sendEmail(opts: {
       if (err) {
         status = 'failed'
         error = err.message
+        console.error('[email] Resend API error:', { type: opts.type, to: opts.to, error: err })
       } else {
         status = 'sent'
         providerId = data?.id ?? null
+        console.log('[email] Email sent successfully:', { type: opts.type, to: opts.to, providerId, data })
       }
     } catch (e) {
       status = 'failed'
       error = e instanceof Error ? e.message : 'Unknown error'
+      console.error('[email] Exception sending email:', { type: opts.type, to: opts.to, error: e })
     }
   } else {
     error = 'RESEND_API_KEY not configured'
+    console.error('[email]', error)
   }
 
-  if (error) console.error('[email]', opts.type, error)
   // Log email status instead of storing in database
   console.log('[email log]', { bookingId: opts.bookingId, type: opts.type, to: opts.to, from, status, providerId, error })
-  return { status, error }
+  return { status, error, providerId }
 }
 
 export function escapeHtml(s: string) {

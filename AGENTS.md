@@ -41,6 +41,27 @@ BOOKING_SENDER_EMAIL=noreply@dreamline.co.ke
 BOOKING_RECEIVER_EMAIL=dreamlineexpress9@gmail.com
 ```
 
+**Important Email Configuration:**
+- `RESEND_API_KEY`: Your Resend API key (keep secret, never expose in frontend)
+- `BOOKING_SENDER_EMAIL`: Must be a verified sender domain in Resend dashboard
+- `BOOKING_RECEIVER_EMAIL`: Business email to receive booking notifications
+
+**Email Sending:**
+- New bookings trigger two emails:
+  1. Business owner notification (to BOOKING_RECEIVER_EMAIL)
+  2. Customer confirmation (to passenger's email)
+- Both emails are sent in parallel; booking is saved even if email fails
+- Email status is logged to console and returned in API response
+
+**Testing Email Configuration:**
+Use the test email endpoint to verify configuration:
+```bash
+POST /api/admin/test-email
+{
+  "to": "your-email@example.com"
+}
+```
+
 ### M-Pesa (Safaricom Daraja) - Required for payments
 ```env
 MPESA_CONSUMER_KEY=your-consumer-key

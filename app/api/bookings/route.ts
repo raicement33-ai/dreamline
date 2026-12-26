@@ -150,13 +150,17 @@ export async function POST(request: NextRequest) {
     // Generate access token for API calls
     const token = randomCode()
 
-    // Send booking notification email (PDF disabled to prevent size error)
+    // Send booking notification emails
     let emailStatus: 'sent' | 'failed' | 'not_configured' = 'not_configured'
     let emailError: string | null = null
+    let customerEmailStatus: 'sent' | 'failed' | 'not_configured' = 'not_configured'
+    let customerEmailError: string | null = null
     try {
       const owner = process.env.BOOKING_RECEIVER_EMAIL
       const sender = process.env.BOOKING_SENDER_EMAIL || 'noreply@dreamline-express.co.ke'
       console.log('[api/bookings] Email config check:', { hasOwner: !!owner, owner, sender })
+
+      // Send to business owner
       if (owner) {
         const rows: [string, string][] = [
           ['Booking reference', booking.reference],
@@ -185,10 +189,40 @@ export async function POST(request: NextRequest) {
         })
         emailStatus = emailResult.status
         emailError = emailResult.error
-        console.log('[api/bookings] Email status:', emailStatus, emailError)
+        console.log('[api/bookings] Owner email status:', emailStatus, emailError)
       } else {
         emailError = 'BOOKING_RECEIVER_EMAIL not configured'
         console.error('[api/bookings]', emailError)
+      }
+
+      // Send confirmation to customer
+      if (booking.passenger.email) {
+        const customerRows: [string, string][] = [
+          ['Booking reference', booking.reference],
+          ['Passenger', booking.passenger.fullName],
+          ['Route', `${schedule.originName} to ${schedule.destinationName}`],
+          ['Travel date', body.travelDate],
+          ['Departure', schedule.departureTime],
+          ['Bus', schedule.busName],
+          ['Seats', body.seats.join(', ')],
+          ['Total amount', formatKES(booking.totalFare)],
+        ]
+        const customerHtml = emailLayout(
+          'Booking Confirmed',
+          customerRows,
+          `<p style="margin:0 0 8px;font-size:13px;color:#5b6472">Your booking has been received. Your ticket is only valid for travel after payment has been completed and verified.</p>
+           <p style="margin:0;font-size:13px;color:#5b6472">For assistance, call ${SUPPORT_PHONE_FORMATTED}</p>`
+        )
+        const customerEmailResult = await sendEmail({
+          bookingId,
+          type: 'customer_confirmation',
+          to: booking.passenger.email,
+          subject: `Booking Confirmation: ${reference} - Dreamline Express`,
+          html: customerHtml,
+        })
+        customerEmailStatus = customerEmailResult.status
+        customerEmailError = customerEmailResult.error
+        console.log('[api/bookings] Customer email status:', customerEmailStatus, customerEmailError)
       }
     } catch (emailError) {
       emailStatus = 'failed'
@@ -258,6 +292,8 @@ export async function POST(request: NextRequest) {
       expiresAt: booking.expiresAt,
       emailStatus,
       emailError,
+      customerEmailStatus,
+      customerEmailError,
       invoiceBase64,
       ticketBase64,
       documentError,
