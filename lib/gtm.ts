@@ -137,34 +137,34 @@ export function trackPurchaseOnce(bookingReference: string, totalValue: number, 
 }
 
 // Google Ads Conversion Tracking
-// Configure Google Ads AW-18657597989 through GTM
-// Conversion label should be configured in GTM container or obtained from Google Ads
+// Configure Google Ads AW-18657597989 with actual conversion label
 const GOOGLE_ADS_CONVERSION_ID = 'AW-18657597989'
-// Leave conversion label empty to be configured in GTM container
-// Or obtain from Google Ads: https://ads.google.com/aw/conversions
-const GOOGLE_ADS_CONVERSION_LABEL = '' // To be configured in GTM or provided by user
+const GOOGLE_ADS_CONVERSION_LABEL = 'WiC0COeortgdEKW00cBF'
 
 // Helper to prevent duplicate Google Ads conversions
 const processedConversions = new Set<string>()
 
 export function trackGoogleAdsConversion(bookingReference: string, totalValue: number) {
   if (typeof window !== 'undefined' && window.dataLayer && !processedConversions.has(bookingReference)) {
-    // Push Google Ads conversion event to dataLayer
+    // Push Google Ads conversion event to dataLayer using gtag
     // This will be picked up by GTM and sent to Google Ads
-    const conversionData: any = {
-      event: 'conversion',
-      send_to: GOOGLE_ADS_CONVERSION_ID,
+    const conversionData = {
+      send_to: `${GOOGLE_ADS_CONVERSION_ID}/${GOOGLE_ADS_CONVERSION_LABEL}`,
+      transaction_id: bookingReference,
       value: totalValue,
       currency: 'KES',
-      transaction_id: bookingReference,
     }
     
-    // Add conversion label if configured
-    if (GOOGLE_ADS_CONVERSION_LABEL) {
-      conversionData.send_to = `${GOOGLE_ADS_CONVERSION_ID}/${GOOGLE_ADS_CONVERSION_LABEL}`
+    // Use gtag if available (loaded by gtag.js), otherwise push to dataLayer
+    if (typeof window !== 'undefined' && (window as any).gtag) {
+      (window as any).gtag('event', 'conversion', conversionData)
+    } else {
+      window.dataLayer.push({
+        event: 'conversion',
+        ...conversionData,
+      })
     }
     
-    window.dataLayer.push(conversionData)
     processedConversions.add(bookingReference)
     
     console.log('[Google Ads] Conversion tracked:', {
@@ -172,7 +172,7 @@ export function trackGoogleAdsConversion(bookingReference: string, totalValue: n
       totalValue,
       currency: 'KES',
       conversionId: GOOGLE_ADS_CONVERSION_ID,
-      hasLabel: !!GOOGLE_ADS_CONVERSION_LABEL,
+      conversionLabel: GOOGLE_ADS_CONVERSION_LABEL,
     })
   }
 }
