@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CheckCircle2, Download, RefreshCw, Phone, AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { formatKES, formatDate, formatTime } from '@/lib/format'
+import { trackGoogleAdsConversionOnce } from '@/lib/gtm'
 import Link from 'next/link'
 
 const SUPPORT_PHONE = '0733376508'
@@ -46,6 +47,14 @@ function BookingConfirmationContent() {
     }
     fetchBooking()
   }, [reference])
+
+  // Track Google Ads conversion when payment is confirmed
+  useEffect(() => {
+    if (booking && booking.status === 'paid' && booking.totalFare > 0) {
+      // Only track if this is a successful paid booking
+      trackGoogleAdsConversionOnce(booking.reference, booking.totalFare)
+    }
+  }, [booking])
 
   const fetchBooking = async () => {
     if (!reference) return
