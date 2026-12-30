@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { Archivo, Inter } from 'next/font/google'
 import { Toaster } from '@/components/ui/sonner'
 import { GTMScript } from '@/components/gtm/gtm-script'
+import Script from 'next/script'
 import './globals.css'
 
 const archivo = Archivo({ subsets: ['latin'], variable: '--font-archivo', weight: ['500', '600', '700', '800'] })
@@ -38,6 +39,23 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${archivo.variable} ${inter.variable} bg-background`}>
       <head>
         <GTMScript />
+        {/* Google Ads gtag.js - loads globally across all pages */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=AW-18657597989"
+          strategy="afterInteractive"
+        />
+        <Script
+          id="google-ads-config"
+          strategy="afterInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', 'AW-18657597989');
+            `,
+          }}
+        />
       </head>
       <body className="min-h-dvh font-sans antialiased">
         <noscript
