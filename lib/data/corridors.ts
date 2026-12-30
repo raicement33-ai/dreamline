@@ -198,7 +198,7 @@ export function getJourneyStops(corridor: Corridor, originName: string, destinat
   return corridor.orderedStops.slice(originIndex, destIndex + 1)
 }
 
-// Generate all possible route combinations from corridors
+// Generate all possible route combinations from corridors (BOTH DIRECTIONS)
 export function generateRoutesFromCorridors() {
   const generatedRoutes: Route[] = []
   let routeId = 1
@@ -206,7 +206,7 @@ export function generateRoutesFromCorridors() {
   for (const corridor of corridors) {
     const stops = corridor.orderedStops
     
-    // Generate all combinations of stops in order
+    // Generate all combinations of stops in FORWARD direction
     for (let i = 0; i < stops.length; i++) {
       for (let j = i + 1; j < stops.length; j++) {
         const origin = stops[i]
@@ -228,6 +228,41 @@ export function generateRoutesFromCorridors() {
           destinationName: destination,
           corridor: corridor.name,
           via: segments > 1 ? stops.slice(i + 1, j).join(', ') : (segments === 1 ? stops[i + 1] : ''),
+          distanceKm,
+          durationMinutes,
+          fareStandard,
+          fareVip,
+          fareBusiness,
+          fareVerified: false, // Generated routes are not verified
+        })
+      }
+    }
+    
+    // Generate all combinations of stops in REVERSE direction
+    for (let i = stops.length - 1; i > 0; i--) {
+      for (let j = i - 1; j >= 0; j--) {
+        const origin = stops[i]
+        const destination = stops[j]
+        
+        // Calculate approximate distance and duration
+        const segments = i - j
+        const distanceKm = segments * 50 // Simplified: 50km per segment
+        const durationMinutes = segments * 60 // Simplified: 1 hour per segment
+        
+        // Calculate fares
+        const fareStandard = Math.max(Math.round(distanceKm * corridor.baseFarePerKm), corridor.minimumFare)
+        const fareVip = Math.round(fareStandard * corridor.vipMultiplier)
+        const fareBusiness = Math.round(fareStandard * corridor.businessMultiplier)
+        
+        // For reverse direction, via stops are in reverse order
+        const viaStops = segments > 1 ? stops.slice(j + 1, i).reverse().join(', ') : (segments === 1 ? stops[j + 1] : '')
+        
+        generatedRoutes.push({
+          id: `c${routeId++}`,
+          originName: origin,
+          destinationName: destination,
+          corridor: corridor.name,
+          via: viaStops,
           distanceKm,
           durationMinutes,
           fareStandard,
